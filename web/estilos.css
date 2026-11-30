@@ -833,3 +833,37 @@ label.casilla input { width: auto; margin: 0; }
 .otros-gastos .fila-gasto { padding-left: 0; padding-right: 0; }
 .otro-detalle { display: block; }
 .chips.chips-envuelve { flex-wrap: wrap; overflow: visible; }
+
+/* Calorías y nutrientes de una receta */
+.nutri { margin: 18px 0 8px; padding: 14px; border: 1px solid var(--linea); border-radius: 14px; background: var(--panel); }
+.nutri h3 { margin: 0 0 8px; }
+.nutri-cabeza { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.nutri-kcal { font-size: 1.9rem; color: var(--marca); }
+.nutri-resumen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.nutri-dato { display: flex; flex-direction: column; gap: 3px; padding: 8px; border-radius: 10px; background: var(--fondo); min-width: 0; }
+.nutri-dato .meta { font-size: 0.78rem; }
+.nutri-dato small.meta { font-size: 0.72rem; }
+.nutri-barra { display: block; height: 5px; border-radius: 3px; background: var(--linea); overflow: hidden; }
+.nutri-barra span { display: block; height: 100%; background: var(--verde); border-radius: 3px; }
+.nutri-mas { margin-top: 10px; }
+.nutri-mas summary { cursor: pointer; color: var(--verde); font-weight: 600; padding: 6px 0; }
+.nutri-mas h4 { margin: 12px 0 4px; font-size: 0.95rem; }
+.nutri-tabla { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.nutri-tabla th { text-align: right; font-weight: 600; color: var(--suave); font-size: 0.8rem; padding: 4px 0 4px 8px; }
+.nutri-tabla td { padding: 5px 0 5px 8px; border-top: 1px solid var(--linea); text-align: right; white-space: nowrap; }
+.nutri-tabla td:first-child { text-align: left; padding-left: 0; white-space: normal; }
+.nutri-tabla tr.sub td:first-child { padding-left: 14px; color: var(--suave); }
+.nutri-ingredientes { list-style: none; margin: 0; padding: 0; font-size: 0.9rem; }
+.nutri-ingredientes li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--linea); }
+.nutri-aviso { margin: 10px 0 0; font-size: 0.8rem; }
+@media (max-width: 360px) { .nutri-resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.nutri-ingredientes li span:last-child { white-space: nowrap; }
+
+/* Personas de casa */
+.tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.persona-necesita { margin-top: 14px; }
+.persona-necesita p { margin: 4px 0; }
+.tarjeta.persona { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; }
+.aviso-personas { margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: var(--aviso-claro); color: var(--texto); border: 1px solid var(--aviso); }
+.aviso-personas p { margin: 4px 0; }
+.para-cada-uno { margin-top: 10px; }

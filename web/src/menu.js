@@ -15,11 +15,18 @@ const parecidas = (a, b) => tipos(a).some((t) => tipos(b).includes(t));
 /**
  * @param {object} datos  { recetas, ingredientes, despensa, plan }
  * @param {{desde:string, dias?:number, momentos?:string[], raciones?:number,
- *          ofertas?:Set<string>, azar?:()=>number}} op
+ *          ofertas?:Set<string>, azar?:()=>number, descartar?:(r)=>boolean, nutrientes?:(r)=>({kcal,sal}|null),
+ *          pocaSal?:boolean}} op
  *   ofertas: artículos que están de oferta en algún súper; azar: para "otra propuesta"
+ *   descartar: recetas que no valen para alguien de casa (alergias, dieta)
+ *   nutrientes: kcal y sal por ración de cada receta, para elegir platos equilibrados
  * @returns {{fecha, momento, receta_id, raciones, motivo:string}[]}  solo los huecos libres del plan
  */
-export function proponerMenu(datos, { desde, dias = 7, momentos = ['comida', 'cena'], raciones = 2, ofertas = new Set(), azar = () => 0.5 }) {
+export function proponerMenu(datos, {
+  desde, dias = 7, momentos = ['comida', 'cena'], raciones = 2, ofertas = new Set(), azar = () => 0.5,
+  descartar = () => false, nutrientes = () => null, pocaSal = false,
+}) {
+  const validas = datos.recetas.filter((r) => !descartar(r));
   const hay = new Map(datos.despensa.filter((d) => d.cantidad > 0).map((d) => [d.articulo_id, d.cantidad]));
   const ingredientes = new Map();
   for (const i of datos.ingredientes) {
@@ -46,8 +53,8 @@ export function proponerMenu(datos, { desde, dias = 7, momentos = ['comida', 'ce
         anotar(datos.recetas.find((r) => r.id === datos.plan.find((p) => p.fecha === fecha && p.momento === momento).receta_id));
         continue;
       }
-      let mejor = null, nota = -Infinity, motivo = '';
-      for (const r of datos.recetas) {
+      let mejor = null, nota = -Infinity, motivo = '', kcalMejor = null;
+      for (const r of validas) {
         const ings = ingredientes.get(r.id) ?? [];
         const enCasa = ings.filter((i) => hay.has(i.articulo_id)).length;
         const deOferta = ings.filter((i) => ofertas.has(i.articulo_id)).length;
@@ -58,16 +65,26 @@ export function proponerMenu(datos, { desde, dias = 7, momentos = ['comida', 'ce
         if (momento === 'cena' && (tiene(r, 'Cuchara') || tiene(r, 'Legumbres'))) n -= 1;
         n -= (recientes.get(r.id) ?? 0) * 3 + (usadas.get(r.id) ?? 0) * 8;
         ultimas.forEach((u, i) => { if (parecidas(u, r)) n -= i === 0 ? 2 : 1; });
+        // Equilibrio: una comida ronda las 700 kcal por ración y una cena las 550 (con 2.000 al día).
+        const nu = nutrientes(r);
+        if (nu) {
+          n -= Math.abs(nu.kcal - (momento === 'cena' ? 550 : 700)) / 200;
+          if (nu.sal > (pocaSal ? 1.5 : 2.5)) n -= 1.5;
+          // Lo que falte o sobre en el día: si la comida fue fuerte, la cena más ligera
+          const anterior = momento === 'cena' ? propuesta.find((p) => p.fecha === fecha && p.momento === 'comida') : null;
+          if (anterior?.kcal && anterior.kcal > 800 && nu.kcal > 550) n -= 1;
+        }
         n += azar() * 1.5;
         if (n > nota) {
           nota = n; mejor = r;
           motivo = [enCasa && `${enCasa} de ${ings.length} ingredientes en casa`, deOferta && `${deOferta} de oferta`,
-            r.favorita && 'favorita'].filter(Boolean).join(' · ');
+            r.favorita && 'favorita', nu && `${Math.round(nu.kcal)} kcal por ración`].filter(Boolean).join(' · ');
+          kcalMejor = nu?.kcal ?? null;
         }
       }
       if (!mejor) continue;
       usadas.set(mejor.id, (usadas.get(mejor.id) ?? 0) + 1);
-      propuesta.push({ fecha, momento, receta_id: mejor.id, raciones, motivo });
+      propuesta.push({ fecha, momento, receta_id: mejor.id, raciones, motivo, kcal: kcalMejor });
       anotar(mejor);
     }
   }

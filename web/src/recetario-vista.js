@@ -1,11 +1,14 @@
 // Pantallas del recetario de la app (aparte de «Mis recetas»): buscar, ver y usar sus recetas.
-import { html, useState, useEffect, useRef } from '../vendor/preact-htm.js';
+import { html, useState, useEffect, useRef, useMemo } from '../vendor/preact-htm.js';
 import { escalar, formatoCantidad, normalizar, nombreDia, nombreMomento } from './logica.js';
 import {
   cargarRecetario, buscarEnRecetario, tiposDe, recetaGuardada, guardarDelRecetario, prepararGuardado, articuloDeIngrediente,
   escucharRecetario, esEditorRecetario, subirFotoRecetario, guardarCambioRecetario, actualizarCopiaDeCasa,
 } from './recetario.js';
 import { dibujoReceta, reducirFoto } from './fotos.js';
+import { Nutricion } from './nutricion-vista.js';
+import { AvisoPersonas } from './perfiles-vista.js';
+import { ingredientesDeRecetario } from './nutricion.js';
 import { Hoja, Contador, ElegirDia, Miniatura, mostrarAviso, compartir, useFotoParaEnviar } from './app.js';
 
 /** Las recetas del recetario (null mientras carga; [] si no se pudo). */
@@ -113,6 +116,7 @@ function textoRecetaApp(r, raciones) {
 export function VerRecetaApp({ almacen, datos, receta: r, abrirReceta, editarReceta, onCerrar, editor = false, cliente = null, tipos = [] }) {
   const [raciones, setRaciones] = useState(r.raciones);
   const [editando, setEditando] = useState(false);
+  const ingredientesNutri = useMemo(() => ingredientesDeRecetario(r), [r]);
   const fotoEnviar = useFotoParaEnviar(r.foto ?? null, r.nombre);
   const marcarRevisada = async () => {
     try {
@@ -169,6 +173,7 @@ export function VerRecetaApp({ almacen, datos, receta: r, abrirReceta, editarRec
         <button class="chip" disabled=${haciendo} onClick=${hacerMia}>✏️ Copiar a mis recetas</button>
       </div>
       <div class="fila-campo"><label>Raciones</label><${Contador} valor=${raciones} onCambio=${setRaciones} /></div>
+      <${AvisoPersonas} nombres=${r.ingredientes.map(([n]) => n)} etiquetas=${r.etiquetas ?? []} />
       <h3>Ingredientes</h3>
       <ul class="ingredientes">
         ${r.ingredientes.map(([nombre, cantidad, unidad]) => {
@@ -182,6 +187,7 @@ export function VerRecetaApp({ almacen, datos, receta: r, abrirReceta, editarRec
           </li>`;
         })}
       </ul>
+      <${Nutricion} ingredientes=${ingredientesNutri} racionesReceta=${r.raciones} raciones=${raciones} />
       <h3>Preparación</h3>
       <div class="pasos">${r.pasos.map((p, i) => html`<p>${i + 1}. ${p}</p>`)}</div>
       ${r.truco && html`<div class="pasos"><p class="paso-titulo"><strong>Truco:</strong> ${r.truco}</p></div>`}
