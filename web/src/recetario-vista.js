@@ -7,6 +7,7 @@ import {
 } from './recetario.js';
 import { dibujoReceta, reducirFoto } from './fotos.js';
 import { Nutricion } from './nutricion-vista.js';
+import { AvisoPersonas } from './perfiles-vista.js';
 import { ingredientesDeRecetario } from './nutricion.js';
 import { Hoja, Contador, ElegirDia, Miniatura, mostrarAviso, compartir, useFotoParaEnviar } from './app.js';
 
@@ -172,6 +173,7 @@ export function VerRecetaApp({ almacen, datos, receta: r, abrirReceta, editarRec
         <button class="chip" disabled=${haciendo} onClick=${hacerMia}>✏️ Copiar a mis recetas</button>
       </div>
       <div class="fila-campo"><label>Raciones</label><${Contador} valor=${raciones} onCambio=${setRaciones} /></div>
+      <${AvisoPersonas} nombres=${r.ingredientes.map(([n]) => n)} etiquetas=${r.etiquetas ?? []} />
       <h3>Ingredientes</h3>
       <ul class="ingredientes">
         ${r.ingredientes.map(([nombre, cantidad, unidad]) => {

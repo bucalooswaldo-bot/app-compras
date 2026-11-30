@@ -1,6 +1,8 @@
 import { html, render, useState, useEffect, useMemo, useRef } from '../vendor/preact-htm.js';
-import { Nutricion } from './nutricion-vista.js';
-import { ingredientesDeReceta } from './nutricion.js';
+import { Nutricion, useTablaNutricion } from './nutricion-vista.js';
+import { PersonasCasa, AvisoPersonas, usePerfiles } from './perfiles-vista.js';
+import { racionesCasa, restriccionesCasa, choques, nombreDe as nombreRestriccion } from './perfiles.js';
+import { ingredientesDeReceta, nutrientesReceta } from './nutricion.js';
 import { crearAlmacen, motorPrueba, motorSupabase } from './almacen.js';
 import {
   fechaISO, sumarDias, nombreDia, formatoCantidad, aEntrada, deEntrada, UNIDADES_ENTRADA, pasoDespensa,
@@ -43,7 +45,7 @@ import { esDeLaCasa, guardarDelRecetario, ponerClienteRecetario } from './receta
 // ---------------------------------------------------------------------------
 export let mostrarAviso = () => {};
 // Súbelo a la vez que VERSION en sw.js: así se ve en Ajustes qué versión tiene cada móvil.
-const VERSION_APP = 57;
+const VERSION_APP = 58;
 
 function Aviso() {
   const [texto, setTexto] = useState(null);
@@ -535,6 +537,7 @@ function VerReceta({ almacen, datos, id, racionesIniciales, cocinarYa = false, o
         </div>`}
       <p class="meta">${[r.tiempo_min && `${r.tiempo_min} min`, ...r.etiquetas, r.origen === 'ia' ? 'Propuesta por la IA' : '', deLaApp ? '📖 Recetario de la app' : ''].filter(Boolean).join(' · ')}</p>
       <div class="fila-campo"><label>Raciones</label><${Contador} valor=${raciones} onCambio=${setRaciones} /></div>
+      <${AvisoPersonas} nombres=${ingredientesNutri.map((i) => i.nombre)} etiquetas=${r.etiquetas ?? []} />
       <h3>Ingredientes</h3>
       <ul class="ingredientes">
         ${ingredientes.map((i) => {
@@ -3137,6 +3140,7 @@ function PantallaAjustes({ almacen, datos, sesion, onCerrar }) {
         <${BotonSeguro} texto="Borrar datos de prueba" pregunta="¿Quieres borrar todos los datos de prueba de este móvil?" onClick=${borrarPrueba} />
       `}
       <${MisSupers} almacen=${almacen} datos=${datos} />
+      <${PersonasCasa} />
       <${AjusteOtrosGastos} almacen=${almacen} datos=${datos} />
       <${Apariencia} />
       <${AjustesAvisos} datos=${datos} sesion=${sesion} />
@@ -3785,14 +3789,32 @@ export function ProponerSemana({ almacen, datos, sesion, desde, onCerrar }) {
     }).catch((e) => console.error(e));
   }, []);
 
-  const propuesta = useMemo(() => proponerMenu(datos, {
-    desde: inicio, dias: 7, raciones: leerRaciones() ?? 2, ofertas,
-    azar: azar === 0 ? () => 0.5 : Math.random,
-  }), [azar, ofertas]);
+  const perfiles = usePerfiles();
+  const tabla = useTablaNutricion();
+  const prohibido = restriccionesCasa(perfiles);
+  const raciones = racionesCasa(perfiles) ?? leerRaciones() ?? 2;
+  const propuesta = useMemo(() => {
+    const nombres = (r) => ingredientesDeReceta(datos, r.id).map((i) => i.nombre);
+    const cache = new Map();
+    const nutrientes = (r) => {
+      if (!tabla) return null;
+      if (!cache.has(r.id)) {
+        const n = nutrientesReceta(tabla, ingredientesDeReceta(datos, r.id), r.raciones);
+        cache.set(r.id, n.contados.length ? { kcal: n.total.kcal / (r.raciones || 1), sal: n.total.sal / (r.raciones || 1) } : null);
+      }
+      return cache.get(r.id);
+    };
+    return proponerMenu(datos, {
+      desde: inicio, dias: 7, raciones, ofertas,
+      azar: azar === 0 ? () => 0.5 : Math.random,
+      descartar: (r) => prohibido.length > 0 && Object.keys(choques(nombres(r), prohibido, r.etiquetas ?? [])).length > 0,
+      nutrientes, pocaSal: perfiles.some((p) => p.dietas?.includes('poca_sal')),
+    });
+  }, [azar, ofertas, tabla, perfiles]);
   const elegidas = propuesta.filter((p) => !quitadas.has(`${p.fecha}|${p.momento}`));
 
   const aceptar = async () => {
-    await almacen.insertar('plan', elegidas.map(({ motivo, ...p }) => ({ ...p, cocinado: false })));
+    await almacen.insertar('plan', elegidas.map(({ motivo, kcal, ...p }) => ({ ...p, cocinado: false })));
     mostrarAviso(`${elegidas.length} comidas añadidas al plan. Lo que falte sale en la Lista.`);
     onCerrar();
   };
@@ -3802,7 +3824,8 @@ export function ProponerSemana({ almacen, datos, sesion, desde, onCerrar }) {
       ${!datos.recetas.length ? html`<p class="vacio">Primero carga o crea alguna receta en la pestaña Recetas.</p>`
         : !propuesta.length ? html`<p class="vacio">Esta semana ya tiene todas las comidas y cenas puestas.</p>`
         : html`
-          <p class="texto-suave">Elegido con lo que hay en casa${ofertas.size ? ', lo que está de oferta' : ''} y sin repetir lo de los últimos días. Quita lo que no os apetezca.</p>
+          <p class="texto-suave">Elegido con lo que hay en casa${ofertas.size ? ', lo que está de oferta' : ''}${tabla ? ', platos equilibrados' : ''} y sin repetir lo de los últimos días. Quita lo que no os apetezca.</p>
+          ${perfiles.length > 0 && html`<p class="meta">Para ${perfiles.length > 1 ? `${perfiles.slice(0, -1).map((p) => p.nombre).join(', ')} y ${perfiles.at(-1).nombre}` : perfiles[0].nombre}: ${raciones} ${raciones === 1 ? 'ración' : 'raciones'} por comida${prohibido.length ? `, sin recetas con ${prohibido.map((x) => nombreRestriccion(x).toLowerCase()).join(', ')}` : ''}.</p>`}
           <div class="filas">
             ${propuesta.map((p) => {
               const k = `${p.fecha}|${p.momento}`;

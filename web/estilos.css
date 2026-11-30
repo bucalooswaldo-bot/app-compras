@@ -858,3 +858,12 @@ label.casilla input { width: auto; margin: 0; }
 .nutri-aviso { margin: 10px 0 0; font-size: 0.8rem; }
 @media (max-width: 360px) { .nutri-resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .nutri-ingredientes li span:last-child { white-space: nowrap; }
+
+/* Personas de casa */
+.tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.persona-necesita { margin-top: 14px; }
+.persona-necesita p { margin: 4px 0; }
+.tarjeta.persona { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; }
+.aviso-personas { margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: var(--aviso-claro); color: var(--texto); border: 1px solid var(--aviso); }
+.aviso-personas p { margin: 4px 0; }
+.para-cada-uno { margin-top: 10px; }

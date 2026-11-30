@@ -1,6 +1,7 @@
 // Tarjeta de calorías y nutrientes de una receta (se muestra debajo de los ingredientes).
 import { html, useState, useEffect, useMemo } from '../vendor/preact-htm.js';
 import { cargarTabla, nutrientesReceta, repartir, cifra, REFERENCIA } from './nutricion.js';
+import { ParaCadaUno } from './perfiles-vista.js';
 
 const FILAS = [
   ['kcal', 'Calorías', 'kcal', 0],
@@ -65,6 +66,7 @@ export function Nutricion({ ingredientes, racionesReceta, raciones }) {
         <small class="meta">${porcentaje(n, porRacion[n])} % del día</small>
       </div>`)}
     </div>
+    <${ParaCadaUno} porRacion=${porRacion} />
     <details class="nutri-mas">
       <summary>Ver todo y de dónde sale</summary>
       <table class="nutri-tabla">
