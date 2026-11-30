@@ -1,4 +1,6 @@
 import { html, render, useState, useEffect, useMemo, useRef } from '../vendor/preact-htm.js';
+import { Nutricion } from './nutricion-vista.js';
+import { ingredientesDeReceta } from './nutricion.js';
 import { crearAlmacen, motorPrueba, motorSupabase } from './almacen.js';
 import {
   fechaISO, sumarDias, nombreDia, formatoCantidad, aEntrada, deEntrada, UNIDADES_ENTRADA, pasoDespensa,
@@ -41,7 +43,7 @@ import { esDeLaCasa, guardarDelRecetario, ponerClienteRecetario } from './receta
 // ---------------------------------------------------------------------------
 export let mostrarAviso = () => {};
 // Súbelo a la vez que VERSION en sw.js: así se ve en Ajustes qué versión tiene cada móvil.
-const VERSION_APP = 56;
+const VERSION_APP = 57;
 
 function Aviso() {
   const [texto, setTexto] = useState(null);
@@ -408,6 +410,7 @@ function VerReceta({ almacen, datos, id, racionesIniciales, cocinarYa = false, o
   if (!r) return null;
   const ingredientes = datos.ingredientes.filter((i) => i.receta_id === id).sort((a, b) => a.orden - b.orden);
   const urlFoto = r.foto_path ? fotos[r.foto_path] : null;
+  const ingredientesNutri = ingredientesDeReceta({ ingredientes, articulos: datos.articulos }, id);
 
   const prueba = almacen.motor.modo === 'prueba';
   /** Guarda una foto de portada; `sacar` la prepara (de un archivo o de un fotograma del vídeo). */
@@ -553,6 +556,7 @@ function VerReceta({ almacen, datos, id, racionesIniciales, cocinarYa = false, o
           </li>`;
         })}
       </ul>
+      <${Nutricion} ingredientes=${ingredientesNutri} racionesReceta=${r.raciones} raciones=${raciones} />
       <h3>Preparación</h3>
       <div class="pasos">${r.pasos.split('\n').filter((p) => p.trim()).map((p) => html`<${LineaPaso} texto=${p} />`)}</div>
       <div class="botones-cocinar">
