@@ -83,7 +83,7 @@ test('cosas de la lista para el enlace de marcar', () => {
 test('texto de la lista con enlace para ir marcando', () => {
   const d = datos();
   const t = textoLista('Compra de hoy', [{ articulo_id: 'tom', cantidad: 3 }], d.articulos, 'https://x/lista.html#abc');
-  assert.match(t, /▢ Tomate \(3\)\n\n✅ \*Para ir marcando lo que cogéis:\*\nhttps:\/\/x\/lista.html#abc\n/);
+  assert.match(t, /▢ Tomate \(3\)\n\n✅ \*Para ir marcando lo que vas cogiendo:\*\nhttps:\/\/x\/lista.html#abc\n/);
 });
 
 test('la cantidad libre ("3 lonchas") sale en la lista', () => {

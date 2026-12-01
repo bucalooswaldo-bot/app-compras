@@ -32,3 +32,19 @@ test('menú: lo que está de oferta sube', () => {
   const m = proponerMenu({ ...datos(), despensa: [] }, { desde: '2026-11-16', dias: 1, ofertas: new Set(['merluza']) });
   assert.equal(m[0].receta_id, 'merluza');
 });
+
+test('menú: el desayuno solo lleva recetas de desayuno, y estas no salen para comer o cenar', () => {
+  const d = datos();
+  d.recetas.push(r('tostadas', ['Desayuno']), r('batido', ['Merienda']));
+  const m = proponerMenu(d, { desde: '2026-11-17', dias: 3, momentos: ['desayuno', 'comida', 'cena'] });
+  const desayunos = m.filter((x) => x.momento === 'desayuno');
+  assert.equal(desayunos.length, 3);
+  assert.ok(desayunos.every((x) => ['tostadas', 'batido'].includes(x.receta_id)));
+  assert.ok(m.filter((x) => x.momento !== 'desayuno').every((x) => !['tostadas', 'batido'].includes(x.receta_id)));
+});
+
+test('menú: sin recetas de desayuno no se propone desayuno', () => {
+  const m = proponerMenu(datos(), { desde: '2026-11-17', dias: 2, momentos: ['desayuno', 'comida'] });
+  assert.ok(!m.some((x) => x.momento === 'desayuno'));
+  assert.equal(m.length, 2);
+});

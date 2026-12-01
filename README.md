@@ -58,7 +58,7 @@ App web para el móvil (se instala en la pantalla de inicio desde Chrome) con:
 
 ## Fotos y marcas en la Despensa
 
-- Cada cosa de la despensa lleva la foto de su marca principal (la elegida con ⭐, o la que más compráis).
+- Cada cosa de la despensa lleva la foto de su marca principal (la elegida con ⭐, o la que más se compra).
   Al tocar la foto se ven sus marcas: foto, súper, formato, precio y si se ha comprado.
 - Las fotos de Mercadona e HiperDino son las de sus webs (`productos_super.imagen_url`, se enlazan sin copiarlas).
   Las de Lidl se hacen con el móvil y se guardan en el cajón privado de la casa (`equivalencias.foto_path`).

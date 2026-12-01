@@ -96,7 +96,7 @@ export function textoLista(titulo, filas, articulos, enlace = null) {
     if (c.categoria !== cat) { cat = c.categoria; lineas.push('', `*${cat}*`); }
     lineas.push(`▢ ${c.nombre}${c.detalle ? ` (${c.detalle})` : ''}`);
   }
-  if (enlace) lineas.push('', '✅ *Para ir marcando lo que cogéis:*', enlace, '_Solo se ve esta lista. El enlace vale hasta mañana por la noche._');
+  if (enlace) lineas.push('', '✅ *Para ir marcando lo que vas cogiendo:*', enlace, '_Solo se ve esta lista. El enlace vale hasta mañana por la noche._');
   return lineas.join('\n');
 }
 

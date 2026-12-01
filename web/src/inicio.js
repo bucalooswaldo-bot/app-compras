@@ -75,7 +75,7 @@ function RecetaDelDia({ receta: r, tiene, momentosLibres, hayAlgoHoy, onVer, onO
     <div class="destacada">
       <button class="destacada-foto" onClick=${onVer} aria-label=${`Ver ${r.nombre}`}>
         <${FotoIdea} receta=${r} url=${r.foto} clase="grande" />
-        <span class="sello">${hayAlgoHoy ? '✨ Idea del día' : '✨ ¿Y si hoy hacéis…?'}</span>
+        <span class="sello">${hayAlgoHoy ? '✨ Idea del día' : '✨ ¿Y si hoy haces…?'}</span>
         <span class="destacada-nombre">
           <small>${r.tipo}</small>
           <strong>${r.nombre}</strong>
@@ -84,7 +84,7 @@ function RecetaDelDia({ receta: r, tiene, momentosLibres, hayAlgoHoy, onVer, onO
       <div class="destacada-pie">
         <p class="destacada-datos">${datosReceta(r).map((d) => html`<span>${d}</span>`)}</p>
         ${c.total > 0 && html`<p class=${c.tengo === c.total ? 'ok' : 'texto-suave'}>
-          ${c.tengo === c.total ? '✓ Tenéis todo en casa' : c.tengo === 0 ? `Lleva ${c.total} ingredientes` : `Tenéis ${c.tengo} de ${c.total} ingredientes en casa`}</p>`}
+          ${c.tengo === c.total ? '✓ Tienes todo en casa' : c.tengo === 0 ? `Lleva ${c.total} ingredientes` : `Tienes ${c.tengo} de ${c.total} ingredientes en casa`}</p>`}
         <div class="acciones">
           ${momentosLibres.map((m) => html`<button class="boton" onClick=${() => onPoner(m)}>${m === 'comida' ? '🍽️ Para comer hoy' : '🌙 Para cenar hoy'}</button>`)}
           ${momentosLibres.length === 0 && html`<button class="boton" onClick=${onVer}>Ver la receta</button>`}
@@ -108,7 +108,7 @@ function FilaIdeas({ titulo, subtitulo, recetas, urlDe, tiene, onAbrir, verMas }
           return html`<li><button class="idea" onClick=${() => onAbrir(r)}>
             <${FotoIdea} receta=${r} url=${urlDe(r)} />
             <strong>${r.favorita ? '★ ' : ''}${r.nombre}</strong>
-            <small>${c && c.total ? (c.tengo === c.total ? '✓ Tenéis todo' : `Tenéis ${c.tengo} de ${c.total}`)
+            <small>${c && c.total ? (c.tengo === c.total ? '✓ Tienes todo' : `Tienes ${c.tengo} de ${c.total}`)
               : [r.tiempo_min && `${r.tiempo_min} min`, r.dificultad].filter(Boolean).join(' · ')}</small>
           </button></li>`;
         })}
@@ -156,7 +156,7 @@ export function PantallaInicio({ almacen, datos, sesion, abrirReceta, editarRece
       const raciones = leerRaciones() ?? r.raciones;
       const fila = await guardarDelRecetario(almacen, r);
       await almacen.insertar('plan', { fecha: hoy, momento, receta_id: fila.id, raciones, cocinado: false });
-      mostrarAviso(`Hoy ${momento === 'comida' ? 'coméis' : 'cenáis'} ${r.nombre}. Lo que falte sale en la Lista.`);
+      mostrarAviso(`Hoy ${momento === 'comida' ? 'comes' : 'cenas'} ${r.nombre}. Lo que falte sale en la Lista.`);
     } catch (e) {
       console.error(e);
       mostrarAviso(`No se pudo poner: ${e.message ?? e}`);
@@ -184,7 +184,7 @@ export function PantallaInicio({ almacen, datos, sesion, abrirReceta, editarRece
                 <strong>${r.nombre}</strong>
                 ${c.cocinado ? html`<small class="ok">✓ Hecho</small>`
                   : faltan.length ? html`<small class="falta">Falta ${enumerar(faltan.map((f) => f.nombre))}</small>`
-                  : html`<small class="ok">Tenéis todo</small>`}
+                  : html`<small class="ok">Tienes todo</small>`}
               </div>
               <button class="chip ${c.cocinado ? 'activo' : ''}" onClick=${() => cocinar(c, !c.cocinado)}>
                 ${c.cocinado ? '✓ Hecho' : 'Hecho'}</button>
@@ -200,9 +200,9 @@ export function PantallaInicio({ almacen, datos, sesion, abrirReceta, editarRece
         : delDia && html`<${RecetaDelDia} receta=${delDia} tiene=${tiene} momentosLibres=${momentosLibres} hayAlgoHoy=${deHoy.length > 0}
           onVer=${() => abrirDelRecetario(delDia)} onOtra=${() => setVuelta((v) => v + 1)} onPoner=${(m) => ponerHoy(delDia, m)} />`}
       ${deHoy.length === 0 && datos.recetas.length > 0 && html`
-        <p class="elegir-mias">¿Mejor una de las vuestras? <button class="enlace" onClick=${() => setElegir('comida')}>Elegir de mis recetas</button></p>`}
+        <p class="elegir-mias">¿Mejor una de las de casa? <button class="enlace" onClick=${() => setElegir('comida')}>Elegir de mis recetas</button></p>`}
 
-      ${vuestras.length >= 3 && html`<${FilaIdeas} titulo="Las vuestras" subtitulo="Vuestras recetas de siempre" recetas=${vuestras}
+      ${vuestras.length >= 3 && html`<${FilaIdeas} titulo="Las de casa" subtitulo="Tus recetas de siempre" recetas=${vuestras}
         urlDe=${(r) => (r.foto_path ? fotos[r.foto_path] : null)} onAbrir=${(r) => abrirReceta(r.id)} verMas=${() => irA('recetas')} />`}
       ${filas.map((f) => html`<${FilaIdeas} key=${f.id} titulo=${f.titulo} subtitulo=${f.subtitulo} recetas=${f.recetas}
         urlDe=${(r) => r.foto} tiene=${f.cobertura ? tiene : null} onAbrir=${abrirDelRecetario} />`)}
@@ -210,13 +210,13 @@ export function PantallaInicio({ almacen, datos, sesion, abrirReceta, editarRece
       <div class="tarjeta-inicio">
         <h2>📅 Próximos días</h2>
         ${proximos.length === 0 ? html`
-            <p class="texto-suave">La semana está sin planear. Os proponemos un menú con lo que tenéis en casa y lo cambiáis a vuestro gusto.</p>
+            <p class="texto-suave">La semana está sin planear. Te proponemos un menú con lo que tienes en casa y lo cambias a tu gusto.</p>
             <div class="acciones">
               ${datos.recetas.length > 0 && html`<button class="boton" onClick=${() => setProponer(true)}>✨ Proponme la semana</button>`}
               <button class="boton secundario" onClick=${() => irA('plan')}>Ver el plan</button>
             </div>`
           : html`
-            ${conFaltas.length === 0 ? html`<p class="ok">Tenéis todo para el menú de los próximos días.</p>`
+            ${conFaltas.length === 0 ? html`<p class="ok">Tienes todo para el menú de los próximos días.</p>`
               : html`<ul class="avisos-menu">
                   ${conFaltas.map((m) => html`<li>
                     <button class="enlace" onClick=${() => abrirReceta(m.receta.id, m.comida.raciones)}>

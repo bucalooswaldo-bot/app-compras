@@ -124,7 +124,7 @@ Deno.serve(async (req) => {
       if (!sub || !miembro) return responder({ error: 'Este móvil no tiene los avisos activados' }, 404);
       const { hoy } = ahoraEnCanarias();
       const aviso = textoAviso(avisosDeCasa(await datosDeCasa(sub.hogar_id), hoy, 2), hoy)
-        ?? { titulo: 'Todo en orden', cuerpo: 'No se acaba nada y tenéis todo para el menú de hoy y mañana.' };
+        ?? { titulo: 'Todo en orden', cuerpo: 'No se acaba nada y tienes todo para el menú de hoy y mañana.' };
       return responder({ resultado: await mandar(sub, aviso), aviso });
     }
     return responder({ error: 'Acción desconocida' }, 400);

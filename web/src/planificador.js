@@ -1,7 +1,7 @@
 // Plan semanal visual: cada día con sus comidas y fotos; las recetas se arrastran a un día
 // (o una comida ya puesta a otro día) manteniéndolas pulsadas.
 import { html, useState, useRef, useEffect, useMemo } from '../vendor/preact-htm.js';
-import { fechaISO, sumarDias, nombreDia, nombreMomento, normalizar } from './logica.js';
+import { fechaISO, sumarDias, nombreDia, nombreMomento, normalizar, MOMENTOS } from './logica.js';
 import { useRecetario } from './recetario-vista.js';
 import { esDeLaCasa, recetaGuardada, guardarDelRecetario, buscarEnRecetario, tiposDe } from './recetario.js';
 import { FotoIdea } from './inicio.js';
@@ -14,7 +14,8 @@ const LETRA_DIA = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 const diaSemana = (iso) => { const [a, m, d] = iso.split('-').map(Number); return new Date(a, m - 1, d).getDay(); };
 const numeroDia = (iso) => Number(iso.slice(8));
 const FIJOS = ['comida', 'cena'];
-const EXTRA = ['postre', 'tentempie'];
+const EXTRA = ['desayuno', 'postre', 'tentempie'];
+const ORDEN = MOMENTOS.map(([m]) => m);
 
 /**
  * Arrastrar con el dedo: hay que mantener pulsado un momento (así deslizar sigue moviendo la pantalla).
@@ -97,7 +98,7 @@ const leerGrupo = () => { try { return localStorage.getItem('grupo-bandeja'); } 
 
 /**
  * Grupos de la bandeja del plan: todas las recetas, no solo unas pocas.
- * Las vuestras, ideas del día, con lo que hay en casa y cada tipo del recetario de la app.
+ * Las de casa, ideas del día, con lo que hay en casa y cada tipo del recetario de la app.
  */
 function useBandeja(datos, sesion, hoy) {
   const { recetas: recetario } = useRecetario(sesion?.cliente ?? null);
@@ -115,7 +116,7 @@ function useBandeja(datos, sesion, hoy) {
     // Del recetario, las que la casa ya usa salen como la copia de la casa (así no se copian dos veces).
     const deApp = (l) => l.map((r) => recetaGuardada(datos, r.id) ?? r);
     const l = [];
-    if (vuestras.length) l.push({ id: 'vuestras', nombre: '🏠 Las vuestras', recetas: vuestras });
+    if (vuestras.length) l.push({ id: 'vuestras', nombre: '🏠 Las de casa', recetas: vuestras });
     const usadas = datos.recetas.filter((r) => !esDeLaCasa(r) && usos.get(r.id));
     if (usadas.length) l.push({ id: 'usadas', nombre: '🔁 Ya hechas', recetas: usadas.sort((a, b) => (usos.get(b.id) ?? 0) - (usos.get(a.id) ?? 0)) });
     if (base.length) {
@@ -149,7 +150,7 @@ export function PantallaPlan({ almacen, datos, sesion, abrirReceta }) {
   const dias = Array.from({ length: 7 }, (_, i) => sumarDias(inicio, i));
   const delaSemana = datos.plan.filter((p) => p.fecha >= dias[0] && p.fecha <= dias[6]);
 
-  // Bandeja de recetas para arrastrar: por grupos (las vuestras, ideas, con lo de casa y cada tipo del recetario).
+  // Bandeja de recetas para arrastrar: por grupos (las de casa, ideas, con lo de casa y cada tipo del recetario).
   const { recetario, grupos, grupo, setGrupo, buscar, setBuscar, enBandeja } = useBandeja(datos, sesion, hoy);
   const [cuantas, setCuantas] = useState(POR_TANDA);
   useEffect(() => setCuantas(POR_TANDA), [grupo, buscar]);
@@ -247,7 +248,9 @@ export function PantallaPlan({ almacen, datos, sesion, abrirReceta }) {
         <button class="boton proponer" onClick=${() => setProponer(true)}>✨ Proponer el menú de estos 7 días</button>`}
 
       ${dias.map((fecha) => {
-        const momentos = [...FIJOS, ...EXTRA.filter((m) => extras.has(fecha) || delaSemana.some((p) => p.fecha === fecha && p.momento === m))];
+        // El desayuno sale en todos los días en cuanto la semana tiene alguno; postre y tentempié solo donde se piden.
+        const momentos = ORDEN.filter((m) => FIJOS.includes(m) || extras.has(fecha)
+          || delaSemana.some((p) => p.momento === m && (m === 'desayuno' || p.fecha === fecha)));
         return html`
           <div class="dia ${fecha === hoy ? 'hoy' : ''}" id=${`dia-${fecha}`}>
             <h3>${nombreDia(fecha, hoy)}</h3>
@@ -263,7 +266,7 @@ export function PantallaPlan({ almacen, datos, sesion, abrirReceta }) {
                 </div>`;
             })}
             ${!EXTRA.every((m) => momentos.includes(m)) && html`
-              <button class="enlace mas-momentos" onClick=${() => setExtras(new Set([...extras, fecha]))}>+ Postre o tentempié</button>`}
+              <button class="enlace mas-momentos" onClick=${() => setExtras(new Set([...extras, fecha]))}>+ ${momentos.includes('desayuno') ? 'Postre o tentempié' : 'Desayuno, postre o tentempié'}</button>`}
           </div>`;
       })}
 

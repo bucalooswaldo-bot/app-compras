@@ -11,6 +11,10 @@ const tipos = (r) => {
   return t.length ? t : [normalizar(r.nombre)];
 };
 const parecidas = (a, b) => tipos(a).some((t) => tipos(b).includes(t));
+/** Recetas de desayuno o merienda: solo se proponen para el desayuno (y no para comer o cenar). */
+export const esDeDesayuno = (r) => tiene(r, 'Desayuno') || tiene(r, 'Merienda') || r.tipo === 'Desayunos y meriendas';
+/** Calorías por ración que suele tener cada comida (con 2.000 al día). */
+const KCAL = { desayuno: 400, comida: 700, cena: 550 };
 
 /**
  * @param {object} datos  { recetas, ingredientes, despensa, plan }
@@ -50,11 +54,13 @@ export function proponerMenu(datos, {
     const fecha = sumarDias(desde, d);
     for (const momento of momentos) {
       if (datos.plan.some((p) => p.fecha === fecha && p.momento === momento)) {
-        anotar(datos.recetas.find((r) => r.id === datos.plan.find((p) => p.fecha === fecha && p.momento === momento).receta_id));
+        if (momento !== 'desayuno') anotar(datos.recetas.find((r) => r.id === datos.plan.find((p) => p.fecha === fecha && p.momento === momento).receta_id));
         continue;
       }
       let mejor = null, nota = -Infinity, motivo = '', kcalMejor = null;
+      const desayuno = momento === 'desayuno';
       for (const r of validas) {
+        if (esDeDesayuno(r) !== desayuno) continue;
         const ings = ingredientes.get(r.id) ?? [];
         const enCasa = ings.filter((i) => hay.has(i.articulo_id)).length;
         const deOferta = ings.filter((i) => ofertas.has(i.articulo_id)).length;
@@ -63,12 +69,13 @@ export function proponerMenu(datos, {
         if (momento === 'cena' && (tiene(r, 'Cena') || tiene(r, 'Ligera') || tiene(r, 'Rápida'))) n += 1;
         if (momento === 'comida' && tiene(r, 'Cuchara')) n += 0.5;
         if (momento === 'cena' && (tiene(r, 'Cuchara') || tiene(r, 'Legumbres'))) n -= 1;
-        n -= (recientes.get(r.id) ?? 0) * 3 + (usadas.get(r.id) ?? 0) * 8;
-        ultimas.forEach((u, i) => { if (parecidas(u, r)) n -= i === 0 ? 2 : 1; });
-        // Equilibrio: una comida ronda las 700 kcal por ración y una cena las 550 (con 2.000 al día).
+        // El desayuno se puede repetir más (mucha gente desayuna casi siempre lo mismo).
+        n -= ((recientes.get(r.id) ?? 0) * 3 + (usadas.get(r.id) ?? 0) * 8) * (desayuno ? 0.25 : 1);
+        if (!desayuno) ultimas.forEach((u, i) => { if (parecidas(u, r)) n -= i === 0 ? 2 : 1; });
+        // Equilibrio: un desayuno ronda las 400 kcal por ración, una comida las 700 y una cena las 550.
         const nu = nutrientes(r);
         if (nu) {
-          n -= Math.abs(nu.kcal - (momento === 'cena' ? 550 : 700)) / 200;
+          n -= Math.abs(nu.kcal - (KCAL[momento] ?? 700)) / 200;
           if (nu.sal > (pocaSal ? 1.5 : 2.5)) n -= 1.5;
           // Lo que falte o sobre en el día: si la comida fue fuerte, la cena más ligera
           const anterior = momento === 'cena' ? propuesta.find((p) => p.fecha === fecha && p.momento === 'comida') : null;
@@ -85,7 +92,7 @@ export function proponerMenu(datos, {
       if (!mejor) continue;
       usadas.set(mejor.id, (usadas.get(mejor.id) ?? 0) + 1);
       propuesta.push({ fecha, momento, receta_id: mejor.id, raciones, motivo, kcal: kcalMejor });
-      anotar(mejor);
+      if (!desayuno) anotar(mejor);
     }
   }
   return propuesta;
