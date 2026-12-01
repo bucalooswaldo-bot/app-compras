@@ -8,7 +8,10 @@ import { FotoIdea } from './inicio.js';
 import { recetaDelDia, filasDeIdeas, enCasa, conLoDeCasa } from './sugerencias.js';
 import {
   Miniatura, useFotos, ElegirReceta, ProponerSemana, guardarRaciones, leerRaciones, useCocinar, mostrarAviso,
+  Contador, MOMENTOS_MENU, leerMomentosMenu,
 } from './app.js';
+import { usePerfiles } from './perfiles-vista.js';
+import { racionesCasa } from './perfiles.js';
 
 const LETRA_DIA = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 const diaSemana = (iso) => { const [a, m, d] = iso.split('-').map(Number); return new Date(a, m - 1, d).getDay(); };
@@ -139,6 +142,44 @@ function useBandeja(datos, sesion, hoy) {
   return { recetario, grupos, grupo: actual?.id, setGrupo, buscar, setBuscar, enBandeja };
 }
 
+const ICONO_MOMENTO = { desayuno: '☕', comida: '☀️', cena: '🌙' };
+
+/** Semana vacía: tres preguntas con botones grandes y «Hazme el plan». */
+function PlanearSemana({ onPlan, onDiaADia }) {
+  const perfiles = usePerfiles();
+  const deCasa = racionesCasa(perfiles);
+  const [momentos, setMomentos] = useState(leerMomentosMenu);
+  const [personas, setPersonas] = useState(() => leerRaciones() ?? 2);
+  const cambiar = (m) => {
+    const si = momentos.includes(m);
+    const l = si ? (momentos.length > 1 ? momentos.filter((x) => x !== m) : momentos)
+      : MOMENTOS_MENU.map(([x]) => x).filter((x) => x === m || momentos.includes(x));
+    setMomentos(l);
+    try { localStorage.setItem('momentos-menu', JSON.stringify(l)); } catch { /* nada */ }
+  };
+  return html`<div class="planear">
+    <div class="planear-heroe">
+      <h2>Te la dejo hecha</h2>
+      <p>Elige qué comidas y para cuántos. Uso lo que hay en casa y nada que no les guste.</p>
+    </div>
+    <div class="tarjeta-casa">
+      <h3>¿Qué comidas? <small>Elige varias</small></h3>
+      <div class="baldosas">
+        ${MOMENTOS_MENU.map(([m, nombre]) => html`<button class=${`baldosa ${momentos.includes(m) ? 'si' : ''}`} aria-pressed=${momentos.includes(m)}
+          onClick=${() => cambiar(m)}><span aria-hidden="true">${ICONO_MOMENTO[m]}</span>${nombre}</button>`)}
+      </div>
+    </div>
+    <div class="tarjeta-casa">
+      ${deCasa ? html`<p class="fila-planear"><span>Personas</span><b>${deCasa} raciones</b></p>
+        <p class="meta">Según quién come en casa (pestaña Casa).</p>`
+        : html`<div class="fila-planear"><span>¿Cuántos son?</span>
+          <${Contador} valor=${personas} onCambio=${(n) => { setPersonas(n); guardarRaciones(n); }} /></div>`}
+    </div>
+    <button class="boton grande" onClick=${onPlan}>✨ Hazme el plan de 7 días</button>
+    <button class="enlace" onClick=${onDiaADia}>Prefiero ir día a día</button>
+  </div>`;
+}
+
 export function PantallaPlan({ almacen, datos, sesion, abrirReceta }) {
   const hoy = fechaISO();
   const [semana, setSemana] = useState(0);
@@ -146,6 +187,7 @@ export function PantallaPlan({ almacen, datos, sesion, abrirReceta }) {
   const [proponer, setProponer] = useState(false);
   const { cocinar, hoja } = useCocinar(almacen, datos);
   const [extras, setExtras] = useState(new Set()); // días con postre/tentempié a la vista
+  const [diaADia, setDiaADia] = useState(false);    // semana vacía: ver los huecos en vez de las preguntas
   const inicio = sumarDias(hoy, semana * 7);
   const dias = Array.from({ length: 7 }, (_, i) => sumarDias(inicio, i));
   const delaSemana = datos.plan.filter((p) => p.fecha >= dias[0] && p.fecha <= dias[6]);
@@ -217,6 +259,7 @@ export function PantallaPlan({ almacen, datos, sesion, abrirReceta }) {
         })}
       </div>
 
+      ${delaSemana.length === 0 && !diaADia ? html`<${PlanearSemana} onPlan=${() => setProponer(true)} onDiaADia=${() => setDiaADia(true)} />` : html`
       ${datos.recetas.length === 0 && html`<p class="vacio">Primero carga o crea alguna receta en la pestaña Recetas.</p>`}
       ${datos.recetas.length > 0 && html`
         <div class="bandeja">
@@ -268,7 +311,7 @@ export function PantallaPlan({ almacen, datos, sesion, abrirReceta }) {
             ${!EXTRA.every((m) => momentos.includes(m)) && html`
               <button class="enlace mas-momentos" onClick=${() => setExtras(new Set([...extras, fecha]))}>+ ${momentos.includes('desayuno') ? 'Postre o tentempié' : 'Desayuno, postre o tentempié'}</button>`}
           </div>`;
-      })}
+      })}`}
 
       ${vivo && html`<div class="fantasma" style=${`left:${vivo.x}px;top:${vivo.y}px`}>
         ${vivo.foto ? html`<img src=${vivo.foto} alt="" />` : null}<span>${vivo.etiqueta}</span></div>`}

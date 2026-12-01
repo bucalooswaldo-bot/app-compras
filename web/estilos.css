@@ -66,7 +66,7 @@ h1, h2, h3 { margin: 0; line-height: 1.2; }
 main { max-width: 640px; margin: 0 auto; padding: 12px 16px 24px; }
 .pestanas {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
-  display: grid; grid-template-columns: repeat(6, 1fr);
+  display: grid; grid-template-columns: repeat(5, 1fr);
   background: var(--panel); border-top: 1px solid var(--linea);
   padding-bottom: env(safe-area-inset-bottom);
 }
@@ -867,3 +867,60 @@ label.casilla input { width: auto; margin: 0; }
 .aviso-personas { margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: var(--aviso-claro); color: var(--texto); border: 1px solid var(--aviso); }
 .aviso-personas p { margin: 4px 0; }
 .para-cada-uno { margin-top: 10px; }
+
+/* --- Menuda más amable (dic 2026): títulos, Compra, Casa, recetas en cuadrícula, plan vacío --- */
+.cabecera .titulo-pregunta { font-size: 1.2rem; color: var(--marca); font-weight: 700; text-wrap: balance; }
+.plato-cabecera { flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--marca-claro); display: grid; place-items: center; }
+.plato-cabecera img { width: 26px; height: 26px; }
+.partes-compra { margin-bottom: 10px; }
+/* Dentro de Compra, «Compra de hoy / Falta en casa» va más pequeño, como pastillas */
+.partes-compra + section > .partes { background: none; padding: 0; gap: 8px; }
+.partes-compra + section > .partes button { min-height: 38px; border: 1px solid var(--linea); border-radius: 999px; font-size: 0.88rem; background: var(--panel); }
+.partes-compra + section > .partes button.activa { border-color: var(--marca); color: var(--marca); box-shadow: none; }
+
+.tarjeta-casa { background: var(--panel); border-radius: 16px; padding: 14px; box-shadow: var(--sombra); display: grid; gap: 8px; margin-bottom: 12px; }
+.tarjeta-casa h3 { font-size: 1rem; display: flex; justify-content: space-between; align-items: baseline; }
+.tarjeta-casa h3 small { font-weight: 400; color: var(--suave); font-size: 0.82rem; }
+.personas-casa { display: flex; flex-wrap: wrap; gap: 14px; }
+.persona-casa { border: 0; background: none; padding: 0; display: grid; justify-items: center; gap: 3px; font-size: 0.82rem; color: var(--suave); }
+.avatar { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 1.3rem; font-weight: 700; }
+.avatar.mas { background: var(--panel); color: var(--marca); border: 2px dashed var(--marca); }
+.opcion-casa { width: 100%; display: flex; align-items: center; gap: 12px; border: 0; border-top: 1px solid var(--linea); background: none; padding: 10px 2px; text-align: left; min-height: 48px; }
+.tarjeta-casa h3 + .opcion-casa, .tarjeta-casa > .opcion-casa:first-child, .opciones-anadir .opcion-casa:first-child { border-top: 0; }
+.opcion-casa .ic { flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--marca-claro); display: grid; place-items: center; font-size: 1.05rem; }
+.opcion-casa .n { flex: 1; font-weight: 600; display: grid; }
+.opcion-casa .n small { font-weight: 400; color: var(--suave); font-size: 0.82rem; }
+.opcion-casa .v { color: var(--marca); font-size: 0.88rem; font-weight: 600; text-align: right; max-width: 45%; }
+.opciones-anadir { display: grid; margin-bottom: 8px; }
+.casillas { list-style: none; margin: 4px 0; padding: 0; }
+.casillas li { border-top: 1px solid var(--linea); }
+.casillas li:first-child { border-top: 0; }
+.casillas .casilla { justify-content: space-between; margin: 0; padding: 11px 2px; min-height: 48px; }
+.casillas .casilla input { width: 24px; height: 24px; accent-color: var(--verde); }
+.vacio-con-boton { text-align: center; background: var(--panel); border-radius: 16px; padding: 20px 16px; box-shadow: var(--sombra); display: grid; gap: 10px; justify-items: center; color: var(--suave); margin-top: 8px; }
+.vacio-con-boton p { margin: 0; max-width: 34ch; }
+
+/* Recetas: dos columnas con foto grande y corazón */
+.rejilla-recetas { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 560px) { .rejilla-recetas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ficha-receta { position: relative; min-width: 0; }
+.ficha-boton { width: 100%; border: 0; padding: 0; background: var(--panel); border-radius: 16px; overflow: hidden; box-shadow: var(--sombra); text-align: left; display: grid; height: 100%; align-content: start; }
+.ficha-boton .foto-idea { border-radius: 0; }
+.ficha-texto { padding: 8px 10px 10px; display: grid; gap: 2px; }
+.ficha-texto strong { font-size: 0.95rem; line-height: 1.25; }
+.ficha-texto small { color: var(--suave); font-size: 0.8rem; }
+.corazon { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgb(255 255 255 / 0.92); color: var(--marca); font-size: 1.15rem; display: grid; place-items: center; box-shadow: var(--sombra); }
+.corazon.lleno { color: #fff; background: var(--marca); }
+
+/* Plan con la semana vacía */
+.planear { display: grid; gap: 12px; margin-top: 12px; }
+.planear-heroe { background: linear-gradient(140deg, #b8492b, #8f3520); color: #fff; border-radius: 18px; padding: 18px 16px; display: grid; gap: 6px; }
+.planear-heroe h2 { font-size: 1.35rem; }
+.planear-heroe p { margin: 0; opacity: 0.92; }
+.baldosas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.baldosa { border: 2px solid var(--linea); background: var(--panel); border-radius: 14px; padding: 12px 4px; display: grid; justify-items: center; gap: 4px; font-weight: 600; color: var(--suave); position: relative; min-height: 76px; }
+.baldosa span { font-size: 1.5rem; }
+.baldosa.si { border-color: var(--marca); background: var(--marca-claro); color: var(--marca); }
+.baldosa.si::after { content: "✓"; position: absolute; top: -8px; right: -8px; width: 22px; height: 22px; border-radius: 50%; background: var(--marca); color: #fff; font-size: 0.75rem; display: grid; place-items: center; }
+.fila-planear { display: flex; justify-content: space-between; align-items: center; margin: 0; }
+.planear > .enlace { justify-self: center; }

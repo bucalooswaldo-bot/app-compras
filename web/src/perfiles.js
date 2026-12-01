@@ -137,3 +137,37 @@ export function guardarPerfiles(lista) {
   try { localStorage.setItem(CLAVE, JSON.stringify(lista)); } catch { /* nada */ }
   try { window.dispatchEvent(new Event('perfiles')); } catch { /* fuera del navegador */ }
 }
+
+// --- Lo que no nos gusta (se guarda en el móvil, como las personas) --------
+const CLAVE_NO_GUSTA = 'menuda-no-gusta';
+/** Alimentos que se suelen pedir quitar; se pueden añadir otros escribiéndolos. */
+export const NO_GUSTA_COMUNES = [
+  'Aceitunas', 'Alcaparras', 'Anchoas', 'Apio', 'Berenjena', 'Brócoli', 'Calabacín', 'Callos', 'Cebolla', 'Champiñones',
+  'Cilantro', 'Coles de Bruselas', 'Coliflor', 'Conejo', 'Cordero', 'Espinacas', 'Garbanzos', 'Guisantes', 'Hígado',
+  'Lentejas', 'Mejillones', 'Morcilla', 'Nata', 'Pepino', 'Pimiento verde', 'Pimiento rojo', 'Piña', 'Pulpo', 'Queso azul',
+  'Remolacha', 'Sardinas', 'Setas', 'Tomate', 'Zanahoria',
+];
+export function leerNoGusta() {
+  try { const l = JSON.parse(localStorage.getItem(CLAVE_NO_GUSTA) ?? '[]'); return Array.isArray(l) ? l : []; } catch { return []; }
+}
+export function guardarNoGusta(lista) {
+  try { localStorage.setItem(CLAVE_NO_GUSTA, JSON.stringify(lista)); } catch { /* nada */ }
+  try { window.dispatchEvent(new Event('perfiles')); } catch { /* fuera del navegador */ }
+}
+const escaparRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/**
+ * Qué ingredientes llevan algo que no gusta. noGusta: ['Cilantro', 'Setas'].
+ * Devuelve [{ que: 'Cilantro', ings: ['Cilantro fresco'] }] solo con lo que aparece.
+ * Cuenta el plural («setas» vale para «seta») y no confunde palabras («pera» no salta con «pimienta»).
+ */
+export function noGustaEn(nombres, noGusta) {
+  const out = [];
+  for (const que of noGusta) {
+    const base = normalizar(que).replace(/ñ/g, 'n').replace(/(es|s)$/, '');
+    if (base.length < 2) continue;
+    const r = new RegExp(`(^|[^a-z])${escaparRe(base)}(s|es)?([^a-z]|$)`);
+    const ings = nombres.filter((n) => r.test(textoIng(n)));
+    if (ings.length) out.push({ que, ings });
+  }
+  return out;
+}

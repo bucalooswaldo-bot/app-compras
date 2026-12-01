@@ -1,8 +1,8 @@
 import { html, render, useState, useEffect, useMemo, useRef } from '../vendor/preact-htm.js';
 import { Nutricion, useTablaNutricion } from './nutricion-vista.js';
-import { PersonasCasa, AvisoPersonas, usePerfiles } from './perfiles-vista.js';
-import { racionesCasa, restriccionesCasa, choques, nombreDe as nombreRestriccion } from './perfiles.js';
-import { ingredientesDeReceta, nutrientesReceta } from './nutricion.js';
+import { AvisoPersonas, usePerfiles, useNoGusta } from './perfiles-vista.js';
+import { racionesCasa, restriccionesCasa, choques, noGustaEn, nombreDe as nombreRestriccion } from './perfiles.js';
+import { ingredientesDeReceta, nutrientesReceta, ingredientesDeRecetario } from './nutricion.js';
 import { crearAlmacen, motorPrueba, motorSupabase } from './almacen.js';
 import {
   fechaISO, sumarDias, nombreDia, formatoCantidad, aEntrada, deEntrada, UNIDADES_ENTRADA, pasoDespensa,
@@ -35,6 +35,9 @@ import * as config from '../config.js';
 import { iniciarAtras, useAtras } from './atras.js';
 import { RecetarioApp, useRecetario, delRecetario } from './recetario-vista.js';
 import { Letras } from './marca.js';
+import { PantallaCasa } from './casa.js';
+import { AnadirBasicos } from './basicos.js';
+import { FichaReceta } from './ficha-receta.js';
 import { HazmeLista } from './hazme-lista.js';
 import { OtrosGastos, AvisoGarantia, AjusteOtrosGastos, VerGarantiaSuelta, otrosGastosEncendido } from './otros-gastos.js';
 import { esOtroGasto, nombreTipo } from './garantias.js';
@@ -172,7 +175,7 @@ const nombreArticulo = (datos, id) => datos.articulos.find((a) => a.id === id)?.
 const articulo = (datos, id) => datos.articulos.find((a) => a.id === id);
 
 /** Busca un artículo por nombre o lo crea. */
-async function obtenerArticulo(almacen, nombre, unidad = 'ud', categoria = 'Otros') {
+export async function obtenerArticulo(almacen, nombre, unidad = 'ud', categoria = 'Otros') {
   const existe = buscarArticulo(almacen.datos.articulos, nombre);
   if (existe) return existe;
   const [nuevo] = await almacen.insertar('articulos', { nombre: nombre.trim(), unidad, categoria });
@@ -314,7 +317,7 @@ function PantallaRecetas(props) {
         <button role="tab" aria-selected=${vista === 'mias'} class=${vista === 'mias' ? 'activa' : ''} onClick=${() => elegir('mias')}>
           🏠 Mis recetas${mias > 0 && html` <b>${mias}</b>`}</button>
         <button role="tab" aria-selected=${vista === 'app'} class=${vista === 'app' ? 'activa' : ''} onClick=${() => elegir('app')}>
-          📖 Recetario de la app</button>
+          📖 Recetario</button>
       </div>
       ${vista === 'app' ? html`<${RecetarioApp} ...${props} />` : html`<${MisRecetas} ...${props} />`}
     </section>`;
@@ -352,7 +355,7 @@ function MisRecetas({ almacen, datos, abrirReceta, editarReceta }) {
       <button class="boton-captura" onClick=${() => entradaCaptura.current?.click()}>
         📷 Nueva receta desde una captura <small>Instagram, TikTok, una web… (se pueden elegir varias)</small></button>
       <div class="chips">
-        <button class="chip ${favoritas ? 'activo' : ''}" onClick=${() => setFavoritas(!favoritas)}>★ Favoritas</button>
+        <button class="chip ${favoritas ? 'activo' : ''}" onClick=${() => setFavoritas(!favoritas)}>♥ Favoritas</button>
         ${etiquetas.map((e) => html`<button class="chip ${etiqueta === e ? 'activo' : ''}"
           onClick=${() => setEtiqueta(etiqueta === e ? null : e)}>${e}</button>`)}
       </div>
@@ -364,17 +367,10 @@ function MisRecetas({ almacen, datos, abrirReceta, editarReceta }) {
             ${cargando ? 'Cargando…' : `Cargar ${RECETAS.length} recetas propuestas`}</button>
           <p><small>Cocina casera y canaria. Luego se pueden cambiar o borrar.</small></p>
         </div>`}
-      <ul class="tarjetas">
-        ${lista.map((r) => html`
-          <li>
-            <button class="tarjeta con-foto" onClick=${() => abrirReceta(r.id)}>
-              <${Miniatura} receta=${r} url=${r.foto_path ? fotos[r.foto_path] : null} />
-              <span class="texto-tarjeta">
-                <strong>${r.favorita ? '★ ' : ''}${r.nombre}</strong>
-                <small>${[r.tiempo_min && `${r.tiempo_min} min`, `${r.raciones} rac.`, ...r.etiquetas].filter(Boolean).join(' · ')}</small>
-              </span>
-            </button>
-          </li>`)}
+      <ul class="rejilla-recetas">
+        ${lista.map((r) => html`<${FichaReceta} key=${r.id} receta=${r} url=${r.foto_path ? fotos[r.foto_path] : null} favorita=${r.favorita}
+          extra=${r.etiquetas[0] ?? ''} onAbrir=${() => abrirReceta(r.id)}
+          onCorazon=${() => almacen.actualizar('recetas', r.id, { favorita: !r.favorita })} />`)}
       </ul>
       ${propias.length > 0 && propias.length < RECETAS.length + 50 && html`
         <p class="pie"><button class="enlace" disabled=${cargando} onClick=${cargar}>Añadir las recetas propuestas que falten</button></p>`}`;
@@ -1201,6 +1197,8 @@ function PantallaDespensa({ almacen, datos, sesion }) {
   const [repasar, setRepasar] = useState(false);
   const [marcas, setMarcas] = useState(null);     // articulo_id cuyas marcas se ven
   const [porFoto, setPorFoto] = useState(null);   // foto de un producto para añadirlo
+  const [anadir, setAnadir] = useState(false);    // hoja con las formas de añadir
+  const [basicos, setBasicos] = useState(false);
   const camaraProducto = useRef(null);
   const catalogo = sesion ? obtenerCatalogo(sesion) : null;
   const [, setCatalogoListo] = useState(0);
@@ -1232,27 +1230,22 @@ function PantallaDespensa({ almacen, datos, sesion }) {
           <input type="search" enterkeyhint="search" autocomplete="off" placeholder="Buscar en la despensa" value=${buscar}
             onInput=${(e) => setBuscar(e.target.value)} />
         </form>
-        <button class="boton" onClick=${() => { setNuevoNombre(''); setEditar('nuevo'); }}>+ Añadir</button>
+        <button class="boton" onClick=${() => setAnadir(true)}>+ Añadir</button>
       </div>
-      ${!buscando && html`
-      <button class="boton boton-foto" onClick=${() => camaraProducto.current.click()}>📷 Añadir con una foto</button>
       <input ref=${camaraProducto} type="file" accept="image/*" capture="environment" hidden
         onChange=${(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setPorFoto(f); }} />
-      <form class="gastado" onSubmit=${restar}>
-        <input placeholder="He gastado… (bote de tomate, bolsa de papas)" value=${gastado}
-          onInput=${(e) => setGastado(e.target.value)} aria-label="Lo que has gastado" />
-        <${BotonDictar} onTexto=${(t) => { setGastado(t); setRevisar(entenderConsumo(t, datos)); }} />
-        <button class="boton" disabled=${!gastado.trim()}>Restar</button>
-      </form>
+      ${!buscando && datos.despensa.length > 0 && html`
       <div class="chips">
-        <button class="chip" onClick=${() => setRepasar(true)}>📋 Repasar despensa</button>
         <button class="chip ${soloFaltan ? 'activo' : ''}" onClick=${() => setSoloFaltan(!soloFaltan)}>
           Se acaba${faltanN ? ` (${faltanN})` : ''}</button>
-      </div>
-      ${datos.despensa.length > 0 && html`<p class="meta">Toca la foto para ver sus marcas, y el nombre para cambiar cantidad, unidad, sección o aviso. Para uno nuevo, <b>+ Añadir</b>.</p>`}
-      ${datos.despensa.length === 0 && html`<div class="vacio">
-        <p>Apunta lo que hay en casa. Si le pones un <b>mínimo</b>, cuando baje de ahí aparecerá en la lista de la compra.</p>
-        <p><small>Ejemplo: aceite, mínimo 1 l.</small></p></div>`}`}
+        <button class="chip" onClick=${() => setRepasar(true)}>📋 Repasar</button>
+      </div>`}
+      ${!buscando && datos.despensa.length === 0 && html`<div class="vacio-con-boton">
+        <img class="olla" src="olla.svg" alt="" width="96" height="80" />
+        <p>Apunta lo que hay en casa. Lo más rápido: marcar lo básico que siempre tienes.</p>
+        <button class="boton grande" onClick=${() => setBasicos(true)}>🧺 Añadir lo básico</button>
+        <button class="enlace" onClick=${() => { setNuevoNombre(''); setEditar('nuevo'); }}>o escribir uno</button>
+      </div>`}
       ${buscando && html`<h3 class="titulo-casa">En casa</h3>
         ${!filas.length && html`<p class="vacio">No tienes «${buscar.trim()}» en la despensa.</p>`}`}
       ${agruparPorCategoria(filas, datos.articulos).map(([cat, grupo]) => html`
@@ -1286,6 +1279,24 @@ function PantallaDespensa({ almacen, datos, sesion }) {
       ${revisar && html`<${RevisarConsumo} almacen=${almacen} datos=${datos} cosas=${revisar}
         onCerrar=${(hecho) => { setRevisar(null); if (hecho) setGastado(''); }} />`}
       ${repasar && html`<${RepasarDespensa} almacen=${almacen} datos=${datos} onCerrar=${() => setRepasar(false)} />`}
+      ${basicos && html`<${AnadirBasicos} almacen=${almacen} datos=${datos} onCerrar=${() => setBasicos(false)} />`}
+      ${anadir && html`<${Hoja} titulo="Añadir o quitar de «En casa»" onCerrar=${() => setAnadir(false)}>
+        <div class="opciones-anadir">
+          <button class="opcion-casa" onClick=${() => { setAnadir(false); setNuevoNombre(''); setEditar('nuevo'); }}>
+            <span class="ic" aria-hidden="true">✏️</span><span class="n">Escribir uno<small>Nombre, cantidad y aviso cuando se acabe</small></span></button>
+          <button class="opcion-casa" onClick=${() => { setAnadir(false); camaraProducto.current.click(); }}>
+            <span class="ic" aria-hidden="true">📷</span><span class="n">Con una foto<small>Del producto o su código de barras</small></span></button>
+          <button class="opcion-casa" onClick=${() => { setAnadir(false); setBasicos(true); }}>
+            <span class="ic" aria-hidden="true">🧺</span><span class="n">Lo básico<small>Aceite, sal, huevos… marcando casillas</small></span></button>
+        </div>
+        <h3>He gastado algo</h3>
+        <form class="gastado" onSubmit=${(e) => { restar(e); setAnadir(false); }}>
+          <input placeholder="Bote de tomate, bolsa de papas…" value=${gastado}
+            onInput=${(e) => setGastado(e.target.value)} aria-label="Lo que has gastado" />
+          <${BotonDictar} onTexto=${(t) => { setGastado(t); setAnadir(false); setRevisar(entenderConsumo(t, datos)); }} />
+          <button class="boton" disabled=${!gastado.trim()}>Restar</button>
+        </form>
+      <//>`}
       ${marcas && html`<${MarcasArticulo} almacen=${almacen} datos=${datos} sesion=${sesion} articuloId=${marcas} onCerrar=${() => setMarcas(null)} />`}
       ${porFoto && html`<${AnadirPorFoto} key=${porFoto.name + porFoto.lastModified} almacen=${almacen} datos=${datos} sesion=${sesion}
         foto=${porFoto} onOtra=${() => camaraProducto.current.click()} onCerrar=${() => setPorFoto(null)} />`}
@@ -2073,7 +2084,7 @@ function PantallaLista({ almacen, datos, sesion }) {
       </div>
       <form class="fila-campo" onSubmit=${anadir}>
         <datalist id="articulos-compra">${datos.articulos.map((a) => html`<option value=${a.nombre} />`)}</datalist>
-        <input list="articulos-compra" placeholder=${enHoy ? 'Añadir para hoy (o dictar)' : 'Añadir (o dictar: leche, 2 kg de papas…)'} value=${texto}
+        <input list="articulos-compra" placeholder=${enHoy ? 'Añadir… «leche 2»' : 'Añadir… «2 kg de papas»'} value=${texto}
           onInput=${(e) => setTexto(e.target.value)} />
         <${BotonDictar} onTexto=${(t) => setTexto((x) => (x ? `${x}, ${t}` : t))} />
         <button class="boton" type="submit">Añadir</button>
@@ -3140,7 +3151,6 @@ function PantallaAjustes({ almacen, datos, sesion, onCerrar }) {
         <${BotonSeguro} texto="Borrar datos de prueba" pregunta="¿Quieres borrar todos los datos de prueba de este móvil?" onClick=${borrarPrueba} />
       `}
       <${MisSupers} almacen=${almacen} datos=${datos} />
-      <${PersonasCasa} />
       <${AjusteOtrosGastos} almacen=${almacen} datos=${datos} />
       <${Apariencia} />
       <${AjustesAvisos} datos=${datos} sesion=${sesion} />
@@ -3780,11 +3790,17 @@ export function ProponerSemana({ almacen, datos, sesion, desde, onCerrar }) {
   const setMomentos = (l) => { setMomentosEstado(l); setQuitadas(new Set()); try { localStorage.setItem('momentos-menu', JSON.stringify(l)); } catch { /* nada */ } };
   const hoy = fechaISO();
   const inicio = desde < hoy ? hoy : desde;
-  // Si en casa hay pocos desayunos, también vale cualquiera del recetario de la app (se guarda en casa al aceptar).
+  // Si en casa hay pocas recetas (de desayuno, o para comer y cenar), también valen las del recetario de la app.
+  // Las de la app que se elijan se guardan en casa al aceptar.
   const { recetas: recetario } = useRecetario(sesion?.cliente ?? null);
-  const desayunosApp = useMemo(() => (momentos.includes('desayuno') && datos.recetas.filter(esDeDesayuno).length < 7
-    ? (recetario ?? []).filter((r) => !r.oculta && esDeDesayuno(r) && !recetaGuardada(datos, r.id)) : []), [recetario, momentos, datos.recetas]);
-  const candidatas = useMemo(() => [...datos.recetas, ...desayunosApp], [datos.recetas, desayunosApp]);
+  const delRecetarioMenu = useMemo(() => {
+    const pocosDesayunos = momentos.includes('desayuno') && datos.recetas.filter(esDeDesayuno).length < 7;
+    const pocasPrincipales = momentos.some((m) => m !== 'desayuno') && datos.recetas.filter((r) => !esDeDesayuno(r)).length < 14;
+    if (!pocosDesayunos && !pocasPrincipales) return [];
+    return (recetario ?? []).filter((r) => !r.oculta && !recetaGuardada(datos, r.id)
+      && (esDeDesayuno(r) ? pocosDesayunos : pocasPrincipales && !NO_PRINCIPAL_MENU.has(r.tipo)));
+  }, [recetario, momentos, datos.recetas]);
+  const candidatas = useMemo(() => [...datos.recetas, ...delRecetarioMenu], [datos.recetas, delRecetarioMenu]);
 
   useEffect(() => {
     if (!sesion) return;
@@ -3797,16 +3813,17 @@ export function ProponerSemana({ almacen, datos, sesion, desde, onCerrar }) {
   }, []);
 
   const perfiles = usePerfiles();
+  const noGusta = useNoGusta();
   const tabla = useTablaNutricion();
   const prohibido = restriccionesCasa(perfiles);
   const raciones = racionesCasa(perfiles) ?? leerRaciones() ?? 2;
   const propuesta = useMemo(() => {
-    const nombres = (r) => ingredientesDeReceta(datos, r.id).map((i) => i.nombre);
+    const nombres = (r) => (Array.isArray(r.ingredientes) ? r.ingredientes.map(([n]) => n) : ingredientesDeReceta(datos, r.id).map((i) => i.nombre));
     const cache = new Map();
     const nutrientes = (r) => {
       if (!tabla) return null;
       if (!cache.has(r.id)) {
-        const n = nutrientesReceta(tabla, ingredientesDeReceta(datos, r.id), r.raciones);
+        const n = nutrientesReceta(tabla, Array.isArray(r.ingredientes) ? ingredientesDeRecetario(r) : ingredientesDeReceta(datos, r.id), r.raciones);
         cache.set(r.id, n.contados.length ? { kcal: n.total.kcal / (r.raciones || 1), sal: n.total.sal / (r.raciones || 1) } : null);
       }
       return cache.get(r.id);
@@ -3814,17 +3831,18 @@ export function ProponerSemana({ almacen, datos, sesion, desde, onCerrar }) {
     return proponerMenu({ ...datos, recetas: candidatas }, {
       desde: inicio, dias: 7, raciones, ofertas, momentos,
       azar: azar === 0 ? () => 0.5 : Math.random,
-      descartar: (r) => prohibido.length > 0 && Object.keys(choques(nombres(r), prohibido, r.etiquetas ?? [])).length > 0,
+      descartar: (r) => (prohibido.length > 0 && Object.keys(choques(nombres(r), prohibido, r.etiquetas ?? [])).length > 0)
+        || (noGusta.length > 0 && noGustaEn(nombres(r), noGusta).length > 0),
       nutrientes, pocaSal: perfiles.some((p) => p.dietas?.includes('poca_sal')),
     });
-  }, [azar, ofertas, tabla, perfiles, momentos, candidatas]);
+  }, [azar, ofertas, tabla, perfiles, noGusta, momentos, candidatas]);
   const sinDesayunos = momentos.includes('desayuno') && !candidatas.some(esDeDesayuno);
   const elegidas = propuesta.filter((p) => !quitadas.has(`${p.fecha}|${p.momento}`));
 
   const aceptar = async () => {
     const filas = [];
     for (const { motivo, kcal, ...p } of elegidas) {
-      const deApp = desayunosApp.find((r) => r.id === p.receta_id);
+      const deApp = delRecetarioMenu.find((r) => r.id === p.receta_id);
       const receta = deApp ? await guardarDelRecetario(almacen, deApp) : null;
       filas.push({ ...p, receta_id: receta?.id ?? p.receta_id, cocinado: false });
     }
@@ -3843,7 +3861,7 @@ export function ProponerSemana({ almacen, datos, sesion, desde, onCerrar }) {
         })}
       </div>
       ${sinDesayunos && html`<p class="meta">Para proponer desayunos hace falta tener alguna receta de desayuno guardada. En el Recetario de la app hay muchas en «Desayunos y meriendas».</p>`}
-      ${!datos.recetas.length ? html`<p class="vacio">Primero carga o crea alguna receta en la pestaña Recetas.</p>`
+      ${!candidatas.length ? html`<p class="vacio">${recetario ? 'Primero carga o crea alguna receta en la pestaña Recetas.' : 'Cargando recetas…'}</p>`
         : !propuesta.length ? html`<p class="vacio">${sinDesayunos ? 'No hay nada que proponer todavía.' : 'Esta semana ya tiene puesto todo lo que has elegido.'}</p>`
         : html`
           <p class="texto-suave">Elegido con lo que hay en casa${ofertas.size ? ', lo que está de oferta' : ''}${tabla ? ', platos equilibrados' : ''} y sin repetir lo de los últimos días. Quita lo que no te apetezca.</p>
@@ -3875,13 +3893,21 @@ export function ProponerSemana({ almacen, datos, sesion, desde, onCerrar }) {
 // ---------------------------------------------------------------------------
 // App principal
 // ---------------------------------------------------------------------------
-const MOMENTOS_MENU = [['desayuno', 'Desayuno'], ['comida', 'Comida'], ['cena', 'Cena']];
-const leerMomentosMenu = () => {
+/** Tipos del recetario que no son un plato para comer o cenar. */
+const NO_PRINCIPAL_MENU = new Set(['Postres y dulces', 'Salsas y bases', 'Desayunos y meriendas', 'Tapas y entrantes', 'Verduras y guarniciones']);
+export const MOMENTOS_MENU = [['desayuno', 'Desayuno'], ['comida', 'Comida'], ['cena', 'Cena']];
+export const leerMomentosMenu = () => {
   try { const l = JSON.parse(localStorage.getItem('momentos-menu')); if (Array.isArray(l) && l.length) return l; } catch { /* nada */ }
   return ['comida', 'cena'];
 };
 
-const PESTANAS = [['inicio', 'Inicio', '🏠'], ['plan', 'Plan', '📅'], ['recetas', 'Recetas', '📖'], ['despensa', 'Despensa', '🧺'], ['lista', 'Lista', '🛒'], ['gastos', 'Gastos', '💶']];
+// Barra de abajo: 5 pestañas. Lista y despensa («En casa») van dentro de Compra; gastos, dentro de Casa.
+const PESTANAS = [['inicio', 'Inicio', '🏠'], ['plan', 'Plan', '📅'], ['recetas', 'Recetas', '📖'], ['lista', 'Compra', '🛒'], ['casa', 'Casa', '👪']];
+/** Pantallas que viven dentro de otra pestaña de la barra. */
+const DENTRO_DE = { despensa: 'lista', gastos: 'casa' };
+const PANTALLAS = ['inicio', 'plan', 'recetas', 'lista', 'despensa', 'casa', 'gastos'];
+/** Título de arriba de cada pantalla, como lo diría una persona. */
+const TITULOS = { plan: '¿Qué comemos esta semana?', recetas: '¿Qué cocinamos?', lista: '¿Qué hace falta?', despensa: '¿Qué hay en casa?', casa: 'Nuestra casa', gastos: 'Gastos y tiques' };
 
 /**
  * Aviso cuando quien compra con el enlace de WhatsApp pulsa «He terminado».
@@ -3906,19 +3932,30 @@ function CompraTerminada({ almacen, datos, irA }) {
   </div>`;
 }
 
+/** Compra: dos caras, la lista y lo que hay en casa. */
+function PartesCompra({ pestana, irA, nLista, datos }) {
+  const nCasa = datos.despensa.filter((d) => d.cantidad > 0).length;
+  return html`<div class="partes partes-compra" role="tablist">
+    <button role="tab" aria-selected=${pestana === 'lista'} class=${pestana === 'lista' ? 'activa' : ''} onClick=${() => irA('lista')}>
+      🛒 Lista${nLista > 0 && html` <b>${nLista}</b>`}</button>
+    <button role="tab" aria-selected=${pestana === 'despensa'} class=${pestana === 'despensa' ? 'activa' : ''} onClick=${() => irA('despensa')}>
+      🧺 En casa${nCasa > 0 && html` <b>${nCasa}</b>`}</button>
+  </div>`;
+}
+
 function App({ almacen, sesion }) {
   const [datos, setDatos] = useState(almacen.datos);
   // Al abrir la app se empieza en Inicio (o en la pestaña que pida un aviso del móvil).
   const [pestana, setPestana] = useState(() => {
     const pedida = new URLSearchParams(location.search).get('pestana');
-    return PESTANAS.some((p) => p[0] === pedida) ? pedida : 'inicio';
+    return PANTALLAS.includes(pedida) ? pedida : 'inicio';
   });
   const [receta, setReceta] = useState(null); // { id, raciones, cocinar }
   const [editando, setEditando] = useState(undefined); // undefined = cerrado, null = nueva, id = editar
   const [capturas, setCapturas] = useState(null);      // capturas de una receta para leer al abrir el editor
   const [ajustes, setAjustes] = useState(false);
   // Fuera de Inicio, el botón atrás del móvil vuelve a Inicio en vez de salir de la app.
-  useAtras(() => setPestana('inicio'), pestana !== 'inicio');
+  useAtras(() => setPestana(pestana === 'gastos' ? 'casa' : 'inicio'), pestana !== 'inicio');
 
   useEffect(() => { setDatos(almacen.datos); return almacen.escuchar(setDatos); }, []);
   useEffect(() => { try { localStorage.setItem('pestana', pestana); } catch { /* nada */ } window.scrollTo(0, 0); }, [pestana]);
@@ -3934,11 +3971,13 @@ function App({ almacen, sesion }) {
     almacen, datos, sesion,
     abrirReceta: (id, raciones, { cocinar = false } = {}) => setReceta({ id, raciones, cocinar }),
     irA: setPestana,
+    abrirAjustes: () => setAjustes(true),
     editarReceta: (id, fotos = null) => { setCapturas(fotos); setEditando(id); },
   };
   return html`
     <header class="cabecera">
-      <h1>${pestana === 'inicio' ? html`<${Letras} />` : PESTANAS.find((p) => p[0] === pestana)[1]}</h1>
+      ${pestana === 'gastos' && html`<button class="icono" aria-label="Volver a Casa" onClick=${() => setPestana('casa')}>‹</button>`}
+      ${pestana === 'inicio' ? html`<h1><${Letras} /></h1>` : html`<span class="plato-cabecera" aria-hidden="true"><img src="icono.svg" alt="" width="30" height="30" /></span><h1 class="titulo-pregunta">${TITULOS[pestana]}</h1>`}
       ${!sesion && html`<span class="modo-prueba">Prueba</span>`}
       <button class="icono" aria-label="Ajustes" onClick=${() => setAjustes(true)}>⚙</button>
     </header>
@@ -3947,13 +3986,15 @@ function App({ almacen, sesion }) {
         : pestana === 'inicio' ? html`<${PantallaInicio} ...${props} nLista=${nLista} />`
         : pestana === 'plan' ? html`<${PantallaPlan} ...${props} />`
         : pestana === 'recetas' ? html`<${PantallaRecetas} ...${props} />`
-        : pestana === 'despensa' ? html`<${PantallaDespensa} ...${props} />`
+        : pestana === 'despensa' ? html`<${PartesCompra} pestana=${pestana} irA=${setPestana} nLista=${nLista} datos=${datos} /><${PantallaDespensa} ...${props} />`
         : pestana === 'gastos' ? html`<${PantallaGastos} ...${props} />`
-        : html`<${PantallaLista} ...${props} />`}
+        : pestana === 'casa' ? html`<${PantallaCasa} ...${props} />`
+        : html`<${PartesCompra} pestana=${pestana} irA=${setPestana} nLista=${nLista} datos=${datos} /><${PantallaLista} ...${props} />`}
     </main>
     <nav class="pestanas">
       ${PESTANAS.map(([id, nombre, ico]) => html`
-        <button class=${pestana === id ? 'activa' : ''} aria-current=${pestana === id ? 'page' : null} onClick=${() => setPestana(id)}>
+        <button class=${(DENTRO_DE[pestana] ?? pestana) === id ? 'activa' : ''} aria-current=${(DENTRO_DE[pestana] ?? pestana) === id ? 'page' : null}
+          onClick=${() => setPestana(id === 'lista' && pestana === 'despensa' ? 'despensa' : id)}>
           <span class="ico">${ico}${id === 'lista' && nLista > 0 && html`<b class="globo">${nLista}</b>`}</span>${nombre}
         </button>`)}
     </nav>

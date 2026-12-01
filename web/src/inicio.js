@@ -8,6 +8,8 @@ import { esDeLaCasa, recetaGuardada, guardarDelRecetario, tiposDe } from './rece
 import { dibujoReceta } from './fotos.js';
 import { recetaDelDia, filasDeIdeas, enCasa, cobertura, barajar, semillaDe } from './sugerencias.js';
 import { puedeAvisar, estadoAvisos, activarAvisos } from './notificaciones.js';
+import { usePerfiles, useNoGusta } from './perfiles-vista.js';
+import { noGustaEn, choques, restriccionesCasa } from './perfiles.js';
 
 const DIAS_LARGOS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -137,7 +139,17 @@ export function PantallaInicio({ almacen, datos, sesion, abrirReceta, editarRece
 
   // Ideas del día: cambian cada día (y con «Otra»), iguales en los dos móviles.
   const tiene = useMemo(() => enCasa(datos), [datos.despensa, datos.articulos]);
-  const disponibles = useMemo(() => (recetario ?? []).filter((r) => !r.oculta), [recetario]);
+  // Lo que no gusta en casa (o choca con una alergia o dieta) no sale en las ideas.
+  const noGusta = useNoGusta();
+  const perfiles = usePerfiles();
+  const disponibles = useMemo(() => {
+    const prohibido = restriccionesCasa(perfiles);
+    return (recetario ?? []).filter((r) => {
+      if (r.oculta) return false;
+      const nombres = (r.ingredientes ?? []).map(([n]) => n);
+      return !noGustaEn(nombres, noGusta).length && !Object.keys(choques(nombres, prohibido, r.etiquetas ?? [])).length;
+    });
+  }, [recetario, noGusta, perfiles]);
   const yaHoy = new Set(recetasHoy.map((r) => r.catalogo_id).filter(Boolean));
   const delDia = useMemo(() => recetaDelDia(disponibles.filter((r) => !yaHoy.has(r.id)), hoy, vuelta),
     [disponibles, hoy, vuelta, [...yaHoy].join()]);

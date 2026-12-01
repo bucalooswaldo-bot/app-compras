@@ -100,3 +100,10 @@ y la cesta más barata se calcula sobre la lista que ya genera esta app.
 - Se guardan en Supabase Storage, cajón privado `fotos`, carpeta `<hogar_id>/` (`supabase/migrations/0005_fotos_recetas.sql`). Solo la propia casa puede verlas; la app usa direcciones temporales de 1 día.
 - Las recetas sin foto muestran un dibujo según su tipo (pescado, pasta, cuchara…).
 - En modo prueba la foto se guarda en el propio móvil, más pequeña (640 px).
+
+## Pestañas (desde la versión 60)
+
+Abajo hay 5: **Inicio**, **Plan**, **Recetas**, **Compra** (dos caras: Lista y «En casa», que es la despensa) y
+**Casa** (quién come, alergias y dietas, «Lo que no nos gusta», Gastos y tiques, Ajustes). Los títulos de arriba van
+en forma de pregunta. Personas y «Lo que no nos gusta» se guardan en el móvil (`src/perfiles.js`); lo que no gusta
+no se propone en el menú ni en las ideas de Inicio, y la receta avisa si lo lleva.
