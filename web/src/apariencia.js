@@ -51,7 +51,7 @@ export function AjustesAvisos({ datos, sesion }) {
   };
   const probar = () => hacer(async () => {
     const t = textoAviso(avisosDeCasa(datos, fechaISO(), 2), fechaISO())
-      ?? { titulo: 'Todo en orden', cuerpo: 'No se acaba nada y tenéis todo para el menú de hoy y mañana.' };
+      ?? { titulo: 'Todo en orden', cuerpo: 'No se acaba nada y tienes todo para el menú de hoy y mañana.' };
     await avisoDePrueba(t.titulo, t.cuerpo, sesion);
   });
   if (!puedeAvisar()) {

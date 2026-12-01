@@ -58,7 +58,7 @@ export function textoAviso(avisos, hoy) {
   for (const m of avisos.menu) {
     if (m.fecha > manana || !m.faltan.length) continue;
     const cuando = m.fecha === hoy ? 'Hoy' : 'Mañana';
-    const momento = { comida: ' para comer', cena: ' para cenar' }[m.momento] ?? '';
+    const momento = { desayuno: ' para desayunar', comida: ' para comer', cena: ' para cenar' }[m.momento] ?? '';
     lineas.push(`${cuando}${momento} toca ${m.receta.nombre} y falta ${enumerar(m.faltan.map((f) => f.nombre))}.`);
   }
   if (avisos.seAcaba.length) {

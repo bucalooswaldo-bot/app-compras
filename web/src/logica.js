@@ -249,7 +249,7 @@ export function tengoTodo(datos, recetaId, raciones) {
 }
 
 /**
- * Lo que soléis comprar (2 veces o más, por tiques o por la lista) y ahora no está en la lista
+ * Lo que sueles comprar (2 veces o más, por tiques o por la lista) y ahora no está en la lista
  * ni hay en casa. Devuelve ids de artículo, lo más comprado primero.
  */
 export function sugerirCompra(datos, yaEnLista, max = 8) {
@@ -273,7 +273,7 @@ export const tieneAviso = (d) => avisoDe(d) != null;
 export const estaBajo = (d) => (d.minimo > 0 && d.cantidad <= d.minimo) || (!!d.avisar_agotado && d.cantidad <= 0);
 export const noHay = (d) => tieneAviso(d) && d.cantidad <= 0;
 
-export const MOMENTOS = [['comida', 'Comida'], ['cena', 'Cena'], ['postre', 'Postre'], ['tentempie', 'Tentempié']];
+export const MOMENTOS = [['desayuno', 'Desayuno'], ['comida', 'Comida'], ['cena', 'Cena'], ['postre', 'Postre'], ['tentempie', 'Tentempié']];
 export const nombreMomento = (m) => MOMENTOS.find((x) => x[0] === m)?.[1] ?? m;
 
 /** Lo que se suele tener siempre en casa: sin cantidad en la receta, no entra en la lista. */

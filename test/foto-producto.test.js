@@ -23,9 +23,9 @@ test('la marca propia dice el súper', () => {
   assert.equal(superPorMarca('', 'Leche entera Hacendado'), 'mercadona');
 });
 
-test('marca de todas partes: donde lo soléis comprar', () => {
+test('marca de todas partes: donde lo sueles comprar', () => {
   assert.deepEqual(superProbable({ marca: 'Pascual', nombre: 'Leche', articuloId: 'a2', datos }),
-    { supermercado: 'hiperdino', motivo: 'donde lo soléis comprar' });
+    { supermercado: 'hiperdino', motivo: 'donde lo sueles comprar' });
   assert.equal(superProbable({ marca: 'Milbona', nombre: 'Leche', articuloId: 'a2', datos }).supermercado, 'lidl');
   assert.equal(superProbable({ marca: 'Pascual', nombre: 'Leche', articuloId: null, datos }).supermercado, null);
   assert.equal(superProbable({ marca: 'Pascual', exacto: 'mercadona', datos }).supermercado, 'mercadona');

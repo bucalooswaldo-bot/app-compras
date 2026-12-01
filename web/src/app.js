@@ -19,7 +19,7 @@ import {
   leerTique, leerImporte, pagado, emparejarArticulo, inicioPeriodo, gastosPorPeriodo, ahorroPosible, gastoPorCategoria, textoCSV,
   tiqueRepetido, lineasQueSobran, cotejarTique,
 } from './tiques.js';
-import { proponerMenu } from './menu.js';
+import { proponerMenu, esDeDesayuno } from './menu.js';
 import { barrasPorSuper, comparaConAnterior } from './ofertas.js';
 import { reducirFoto, dibujoReceta, fotoDeVideo, fotoDeFotograma, portadaDeCaptura } from './fotos.js';
 import { entenderIngredientes, adivinarCategoria } from './ingredientes.js';
@@ -38,7 +38,7 @@ import { Letras } from './marca.js';
 import { HazmeLista } from './hazme-lista.js';
 import { OtrosGastos, AvisoGarantia, AjusteOtrosGastos, VerGarantiaSuelta, otrosGastosEncendido } from './otros-gastos.js';
 import { esOtroGasto, nombreTipo } from './garantias.js';
-import { esDeLaCasa, guardarDelRecetario, ponerClienteRecetario } from './recetario.js';
+import { esDeLaCasa, guardarDelRecetario, ponerClienteRecetario, recetaGuardada } from './recetario.js';
 
 // ---------------------------------------------------------------------------
 // Utilidades de pantalla
@@ -235,7 +235,7 @@ export function useCocinar(almacen, datos) {
 export const leerRaciones = () => { try { return Number(localStorage.getItem('raciones-plan')) || null; } catch { return null; } };
 export const guardarRaciones = (n) => { try { localStorage.setItem('raciones-plan', String(n)); } catch { /* nada */ } };
 
-const ETIQUETA_MOMENTO = { postre: /postre|dulce/, tentempie: /tentempi|merienda|desayuno|snack/, cena: /cena|ligera/ };
+const ETIQUETA_MOMENTO = { desayuno: /desayuno|merienda/, postre: /postre|dulce/, tentempie: /tentempi|merienda|desayuno|snack/, cena: /cena|ligera/ };
 
 export function ElegirReceta({ almacen, datos, titulo, momento, onCerrar, onElegir }) {
   const [buscar, setBuscar] = useState('');
@@ -1213,7 +1213,7 @@ function PantallaDespensa({ almacen, datos, sesion }) {
   const restar = (e) => {
     e?.preventDefault();
     const cosas = entenderConsumo(gastado, datos);
-    if (!cosas.length) return mostrarAviso('Di o escribe qué habéis gastado');
+    if (!cosas.length) return mostrarAviso('Di o escribe qué has gastado');
     setRevisar(cosas);
   };
   const filas = datos.despensa
@@ -1240,7 +1240,7 @@ function PantallaDespensa({ almacen, datos, sesion }) {
         onChange=${(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setPorFoto(f); }} />
       <form class="gastado" onSubmit=${restar}>
         <input placeholder="He gastado… (bote de tomate, bolsa de papas)" value=${gastado}
-          onInput=${(e) => setGastado(e.target.value)} aria-label="Lo que habéis gastado" />
+          onInput=${(e) => setGastado(e.target.value)} aria-label="Lo que has gastado" />
         <${BotonDictar} onTexto=${(t) => { setGastado(t); setRevisar(entenderConsumo(t, datos)); }} />
         <button class="boton" disabled=${!gastado.trim()}>Restar</button>
       </form>
@@ -1254,7 +1254,7 @@ function PantallaDespensa({ almacen, datos, sesion }) {
         <p>Apunta lo que hay en casa. Si le pones un <b>mínimo</b>, cuando baje de ahí aparecerá en la lista de la compra.</p>
         <p><small>Ejemplo: aceite, mínimo 1 l.</small></p></div>`}`}
       ${buscando && html`<h3 class="titulo-casa">En casa</h3>
-        ${!filas.length && html`<p class="vacio">No tenéis «${buscar.trim()}» en la despensa.</p>`}`}
+        ${!filas.length && html`<p class="vacio">No tienes «${buscar.trim()}» en la despensa.</p>`}`}
       ${agruparPorCategoria(filas, datos.articulos).map(([cat, grupo]) => html`
         <h3 class="categoria"><span class="ico-pasillo" aria-hidden="true">${iconoPasillo(cat)}</span>${cat}</h3>
         <ul class="filas">
@@ -1359,7 +1359,7 @@ function AnadirPorFoto({ almacen, datos, sesion, foto, onOtra, onCerrar }) {
           r.texto = nombreDeEtiqueta(await leerTextoDeImagen(foto, (n) => vivo && setPaso(`Leyendo la etiqueta… ${n}%`)));
         } catch (e) { console.error(e); }
       }
-      // Lo que ya habéis comprado con ese nombre, en cada súper (sale de los tiques)
+      // Lo que ya has comprado con ese nombre, en cada súper (sale de los tiques)
       const buscarPor = r.ficha?.nombre || r.texto;
       if (buscarPor && catalogo) {
         try {
@@ -1476,10 +1476,10 @@ function AnadirPorFoto({ almacen, datos, sesion, foto, onOtra, onCerrar }) {
             : html`<${CampoCantidad} key=${`c-${unidad}-${articuloId}`} unidad=${unidad} valor=${cantidad} onCambio=${setCantidad} placeholder="Cantidad" />`}
           <small class="meta">${art ? `hay ${formatoCantidad(hay, unidad)} → ` : ''}quedará ${formatoCantidad(redondear(hay + (cantidad ?? 0), 3), unidad)}</small>
         </div>
-        <label>¿Cuándo os aviso?</label>
+        <label>¿Cuándo te aviso?</label>
         <${CampoAviso} key=${`m-${unidad}-${articuloId}`} unidad=${unidad} valor=${minimo} onCambio=${setMinimo} />
 
-        <label>¿Dónde lo comprasteis?</label>
+        <label>¿Dónde lo compraste?</label>
         <div class="acciones">
           ${[...SUPERS, ['otro', 'Otro']].map(([id, nombre]) => html`<button class="chip ${supermercado === id ? 'activo' : ''}" onClick=${() => elegirSuper(id)}>${nombre}</button>`)}
         </div>
@@ -1604,7 +1604,7 @@ function OtrasOpciones({ texto, almacen, datos, catalogo, onEscribir }) {
           ${o.unidad === 'ud'
             ? html`<${Contador} valor=${m.cantidad ?? 1} min=${1} onCambio=${(c) => cambiar(o.clave, { cantidad: c })} />`
             : html`<${CampoCantidad} unidad=${o.unidad} valor=${m.cantidad} onCambio=${(c) => cambiar(o.clave, { cantidad: c })} placeholder="Cantidad" />`}</label>
-        <div class="opcion-aviso"><span>¿Cuándo os aviso?</span>
+        <div class="opcion-aviso"><span>¿Cuándo te aviso?</span>
           <${CampoAviso} unidad=${o.unidad} valor=${m.minimo} onCambio=${(c) => cambiar(o.clave, { minimo: c })} /></div>
       </div>`}
     </li>`;
@@ -1615,9 +1615,9 @@ function OtrasOpciones({ texto, almacen, datos, catalogo, onEscribir }) {
       <span>${abierto ? `Ocultar otras opciones` : `Ver otras opciones de «${texto}»`}</span><span aria-hidden="true">${abierto ? '▴' : '▾'}</span>
     </button>
     ${abierto && html`
-      ${conocidas.length > 0 && html`<h3 class="categoria">Que ya conocéis</h3><ul class="opciones">${conocidas.map(fila)}</ul>`}
-      ${catalogo && html`<h3 class="categoria">De vuestros tiques</h3>
-        ${buscandoSuper && html`<p class="cargando">Buscando en vuestros tiques…</p>`}
+      ${conocidas.length > 0 && html`<h3 class="categoria">Que ya conoces</h3><ul class="opciones">${conocidas.map(fila)}</ul>`}
+      ${catalogo && html`<h3 class="categoria">De tus tiques</h3>
+        ${buscandoSuper && html`<p class="cargando">Buscando en tus tiques…</p>`}
         ${deSuper && !delSuper.length && html`<p class="texto-suave">No he encontrado nada más con ese nombre.</p>`}
         ${delSuper.length > 0 && html`<ul class="opciones">${delSuper.map(fila)}</ul>`}`}
       <button class="enlace escribir-mano" onClick=${onEscribir}>✏️ Ninguna de estas: escribir «${texto}» a mano</button>`}
@@ -1719,7 +1719,7 @@ function RepasarDespensa({ almacen, datos, onCerrar }) {
     <${Hoja} titulo="Repasar despensa" onCerrar=${onCerrar}>
       <p class="meta">Marca lo que queda poco o ya no hay. Irá a la lista de la compra.</p>
       <input type="search" placeholder="Buscar" value=${buscar} onInput=${(e) => setBuscar(e.target.value)} />
-      ${datos.despensa.length === 0 && html`<p class="vacio">La despensa está vacía. Añade primero lo que soléis tener en casa.</p>`}
+      ${datos.despensa.length === 0 && html`<p class="vacio">La despensa está vacía. Añade primero lo que sueles tener en casa.</p>`}
       ${agruparPorCategoria(filas, datos.articulos).map(([cat, grupo]) => html`
         <h3 class="categoria"><span class="ico-pasillo" aria-hidden="true">${iconoPasillo(cat)}</span>${cat}</h3>
         <ul class="filas repaso">
@@ -1798,7 +1798,7 @@ function EditarDespensa({ almacen, datos, articuloId, nombreInicial = '', sesion
         ${CATEGORIAS.map((c) => html`<option value=${c}>${c}</option>`)}</select></label>
       <label>Hay en casa</label>
       <${CampoCantidad} key=${`c${clavesCampos}${u}`} unidad=${u} valor=${cantidad} onCambio=${setCantidad} placeholder="0" />
-      <label>¿Cuándo os aviso?</label>
+      <label>¿Cuándo te aviso?</label>
       <${CampoAviso} key=${`m${clavesCampos}${u}`} unidad=${u} valor=${minimo} onCambio=${setMinimo} />
       <button class="boton grande" onClick=${guardar}>Guardar</button>
       ${a0 && catalogo && (() => {
@@ -1808,7 +1808,7 @@ function EditarDespensa({ almacen, datos, articuloId, nombreInicial = '', sesion
           ${m ? html`<${FotoProducto} url=${urlDeMarca(m, fotosMarcas)} emoji=${emojiDe(art)} />
             <span class="del-super-datos"><small>De ${nombreSuper(m.p.supermercado_id)}</small>
               <span>${m.p.nombre}${Number.isFinite(m.p.precio) ? ` · ${euros(m.p.precio)}` : ''}</span></span>`
-          : html`<span class="del-super-datos"><small>Sin producto del súper</small><span>Elige cuál compráis para ver su foto y su precio</span></span>`}
+          : html`<span class="del-super-datos"><small>Sin producto del súper</small><span>Elige cuál compras para ver su foto y su precio</span></span>`}
           <button class="enlace" onClick=${() => onCambiarSuper?.(a0.id)}>${m ? 'Cambiar' : 'Elegir'}</button>
         </div>`;
       })()}
@@ -2096,7 +2096,7 @@ function PantallaLista({ almacen, datos, sesion }) {
 
       ${enHoy ? html`
         ${compra ? html`<div class="en-super">
-            <span>🛒 Comprando en <b>${nombreSuper(compra.super)}</b><small>Tocad cada cosa para ver su foto, cuántas y el precio.</small></span>
+            <span>🛒 Comprando en <b>${nombreSuper(compra.super)}</b><small>Toca cada cosa para ver su foto, cuántas y el precio.</small></span>
             <button class="chip" onClick=${() => setElegirSuper(true)}>Cambiar</button>
           </div>
           <button class="boton secundario coger" onClick=${() => setCoger(true)}>+ Coger otra cosa</button>`
@@ -2139,12 +2139,12 @@ function PantallaLista({ almacen, datos, sesion }) {
       ${comprando && html`<div class="barra-pagar">
         ${carro.length > 0
           ? html`<button class="boton grande" onClick=${() => setPagando(true)}>Ya hemos pagado · ${carro.length} ${carro.length === 1 ? 'cosa' : 'cosas'} · ${euros(redondear(carro.reduce((t, l) => t + (l.precio ?? 0), 0)))}</button>`
-          : html`<p class="meta">Marcad el círculo de lo que vayáis cogiendo.</p>`}
+          : html`<p class="meta">Marca el círculo de lo que vayas cogiendo.</p>`}
         <button class="enlace" onClick=${() => setCompra(null)}>Salir del modo compra</button>
       </div>`}
       ${comprado.filter((l) => !l.por_pagar).length > 0 && !comprando && html`
         <div class="terminar">
-          <p class="texto-suave">${comprado.length === 1 ? 'Hay 1 cosa marcada' : `Hay ${comprado.length} cosas marcadas`} como ${comprado.length === 1 ? 'comprada' : 'compradas'}. Se quedan tachadas hasta que terminéis la compra.</p>
+          <p class="texto-suave">${comprado.length === 1 ? 'Hay 1 cosa marcada' : `Hay ${comprado.length} cosas marcadas`} como ${comprado.length === 1 ? 'comprada' : 'compradas'}. Se quedan tachadas hasta que termines la compra.</p>
           <${BotonSeguro} texto="Terminar la compra (quitar lo tachado)" pregunta="¿Terminar la compra? Se quita de la lista todo lo tachado." si="Sí, terminar" onClick=${vaciarComprado} />
         </div>`}
       ${cantidadDe && html`<${Hoja} titulo=${nombreArticulo(datos, cantidadDe.articulo_id)} onCerrar=${() => setCantidadDe(null)}>
@@ -2169,8 +2169,8 @@ function PantallaLista({ almacen, datos, sesion }) {
 }
 
 /**
- * Cuánto sale lo de "Para hoy" en cada súper de la casa, con los precios de vuestros tiques.
- * Respeta lo que no os gusta.
+ * Cuánto sale lo de "Para hoy" en cada súper de la casa, con los precios de tus tiques.
+ * Respeta lo que no te gusta.
  */
 let deTiquesCargado = false;
 /** Catálogo de precios con los productos enlazados a estos artículos (y los de los tiques) ya cargados. */
@@ -2185,7 +2185,7 @@ function useCatalogo(datos, sesion, articuloIds) {
     catalogo.cargar(clave.split(',')).then(() => vivo && setCargado((n) => n + 1)).catch((e) => console.error(e));
     return () => { vivo = false; };
   }, [clave]);
-  // Los precios salen de vuestros tiques.
+  // Los precios salen de tus tiques.
   useEffect(() => {
     if (!catalogo) return;
     let vivo = true;
@@ -2235,7 +2235,7 @@ function PrecioHoy({ datos, sesion, items, onDetalle }) {
       : orden.length > 1 && cesta.totales[orden[0]] === cesta.totales[orden[1]] ? 'Sale igual'
       : orden.length > 1 ? `Más barato en ${nombreSuper(r.supermercado)}${r.diferencia > 0 ? `: ${euros(r.diferencia)} menos` : ''}`
         : `Solo hay precios de ${nombreSuper(r.supermercado)}`}</span>
-    <small>Con lo que pagasteis la última vez · ${cesta.comunes} de ${items.length} cosas · Ver detalle ›</small>
+    <small>Con lo que pagaste la última vez · ${cesta.comunes} de ${items.length} cosas · Ver detalle ›</small>
   </button>`;
 }
 
@@ -2311,7 +2311,7 @@ function TengoTodo({ almacen, datos, onCerrar, onListo }) {
     <button class="enlace" onClick=${() => setReceta(null)}>‹ Otra receta</button>
     <div class="fila-campo"><label>Raciones</label><${Contador} valor=${raciones} onCambio=${setRaciones} /></div>
     <div class="veredicto ${faltan.length ? 'falta' : ''}">
-      <b>${faltan.length === 0 ? (enLista.length ? 'Lo que falta ya está en la lista' : 'Tenéis todo 🎉')
+      <b>${faltan.length === 0 ? (enLista.length ? 'Lo que falta ya está en la lista' : 'Tienes todo 🎉')
         : faltan.length === 1 ? 'Hay que comprar 1 cosa' : `Hay que comprar ${faltan.length} cosas`}</b>
     </div>
     <ul class="filas tengo-todo">
@@ -2332,7 +2332,7 @@ function TengoTodo({ almacen, datos, onCerrar, onListo }) {
 const leerCompra = () => { try { return JSON.parse(localStorage.getItem('compra-en-curso')) || null; } catch { return null; } };
 const guardarCompra = (c) => { try { if (c) localStorage.setItem('compra-en-curso', JSON.stringify(c)); else localStorage.removeItem('compra-en-curso'); } catch { /* nada */ } };
 
-/** "¿En qué súper estáis?": con lo que costaría lo de hoy en cada uno. */
+/** "¿En qué súper estás?": con lo que costaría lo de hoy en cada uno. */
 function ElegirSuper({ almacen, datos, catalogo, items, actual, onElegir, onCerrar }) {
   const total = (s) => {
     let suma = 0, n = 0;
@@ -2345,23 +2345,23 @@ function ElegirSuper({ almacen, datos, catalogo, items, actual, onElegir, onCerr
   const filas = SUPERS.map(([s, nombre]) => ({ s, nombre, ...total(s) }));
   const conTodo = filas.filter((f) => f.n === items.length);
   const mejor = conTodo.length > 1 ? conTodo.reduce((a, b) => (b.suma < a.suma ? b : a)).s : null;
-  return html`<${Hoja} titulo="¿En qué súper estáis?" onCerrar=${onCerrar}>
-    <p class="meta">Lo que cojáis se apunta a ese súper, con su precio. Al pagar, pasa a la despensa y a Gastos.</p>
+  return html`<${Hoja} titulo="¿En qué súper estás?" onCerrar=${onCerrar}>
+    <p class="meta">Lo que cojas se apunta a ese súper, con su precio. Al pagar, pasa a la despensa y a Gastos.</p>
     <div class="supers-elegir">
       ${filas.map((f) => html`<button class="super-boton ${actual === f.s ? 'activo' : ''}" onClick=${() => onElegir(f.s)}>
         <b>${f.nombre}</b>
         <span>${f.n ? `${f.n < items.length ? '≈ ' : ''}${euros(f.suma)}` : 'Sin precios aún'}</span>
-        <small>${f.n === items.length ? `Todo lo de hoy${mejor === f.s ? ' · el más barato' : ''}` : f.n ? `Precio de ${f.n} de ${items.length} cosas` : 'Los precios salen de vuestros tiques'}</small>
+        <small>${f.n === items.length ? `Todo lo de hoy${mejor === f.s ? ' · el más barato' : ''}` : f.n ? `Precio de ${f.n} de ${items.length} cosas` : 'Los precios salen de tus tiques'}</small>
       </button>`)}
     </div>
-    ${!filas.length && html`<p class="vacio">Todavía no tenéis súper apuntados. Escribe dónde estáis comprando:</p>`}
+    ${!filas.length && html`<p class="vacio">Todavía no tienes súper apuntados. Escribe dónde estás comprando:</p>`}
     <${NuevoSuper} almacen=${almacen} datos=${datos} texto=${filas.length ? 'Otro súper' : 'Empezar aquí'} onAnadido=${onElegir} />
   </${Hoja}>`;
 }
 
 /**
- * Ficha de una cosa de la lista: lo que cuesta en cada súper y, si estáis comprando,
- * el producto de ese súper con su foto, cuántos cogéis y a qué precio.
+ * Ficha de una cosa de la lista: lo que cuesta en cada súper y, si estás comprando,
+ * el producto de ese súper con su foto, cuántos coges y a qué precio.
  */
 function FichaLista({ almacen, datos, sesion, catalogo, fila, compra, onCerrar, onCarro, onHoy }) {
   const a = articulo(datos, fila.articulo_id);
@@ -2402,12 +2402,12 @@ function FichaLista({ almacen, datos, sesion, catalogo, fila, compra, onCerrar, 
             <${FotoProducto} url=${producto.imagen_url} clase="grande" />
             <div><b>${producto.nombre}</b><small>${[formatoDe(producto), Number.isFinite(precioUnidad(producto)) && `${precioUnidad(producto).toFixed(2).replace('.', ',')} ${etiquetaUnidad(producto.unidad)}`].filter(Boolean).join(' · ')}</small></div>
           </div>`
-          : html`<p class="nota">Aún no hay precio de esto en ${nombreSuper(s)}. Poned el de la etiqueta, o se guardará con el tique.</p>`}
+          : html`<p class="nota">Aún no hay precio de esto en ${nombreSuper(s)}. Pon el de la etiqueta, o se guardará con el tique.</p>`}
         <div class="acciones">
           <button class="chip" onClick=${() => setCambiar(s)}>${producto ? '¿Es otro? Elegir' : 'Elegir de lo comprado aquí'}</button>
         </div>
         <div class="dos">
-          <label>Cuántos cogéis<${Contador} valor=${envases} onCambio=${setEnvases} /></label>
+          <label>Cuántos coges<${Contador} valor=${envases} onCambio=${setEnvases} /></label>
           <label>Precio${producto ? '' : ' (opcional)'}
             <input inputmode="decimal" value=${precio} placeholder="0,00" onInput=${(e) => setPrecio(e.target.value)} /></label>
         </div>
@@ -2553,7 +2553,7 @@ function Pagar({ almacen, datos, sesion, catalogo, compra, carro, onCerrar, onLi
   return html`<${Hoja} titulo=${`Pagar en ${nombreSuper(compra.super)}`} onCerrar=${onCerrar}>
     ${!tique && html`
       <div class="subir-tique">
-        <b>¿Tenéis el tique?</b>
+        <b>¿Tienes el tique?</b>
         <small>Lo comparo con el carro: precios reales, descuentos y si falta o sobra algo.</small>
         ${leyendo ? html`<p class="cargando">${leyendo}</p>` : html`<div class="acciones">
           <label class="boton secundario foto-chip">📷 Hacer foto<input type="file" accept="image/*" capture="environment" hidden
@@ -2591,7 +2591,7 @@ function Pagar({ almacen, datos, sesion, catalogo, compra, carro, onCerrar, onLi
           })}
         </ul>`}
       ${c.soloCarro.length > 0 && html`<h3>⚠️ En el carro pero no en el tique</h3>
-        <p class="meta">Puede que no lo cobraran o que el tique no se lea bien. Desmarcad lo que no os habéis llevado: vuelve a la compra de hoy.</p>
+        <p class="meta">Puede que no lo cobraran o que el tique no se lea bien. Desmarca lo que no te has llevado: vuelve a la compra de hoy.</p>
         <ul class="filas">
           ${c.soloCarro.map((f) => html`<li>
             <input type="checkbox" id=${`lleva-${f.id}`} checked=${!quitar[f.id]} onChange=${(e) => setQuitar({ ...quitar, [f.id]: !e.target.checked })} />
@@ -2600,7 +2600,7 @@ function Pagar({ almacen, datos, sesion, catalogo, compra, carro, onCerrar, onLi
           </li>`)}
         </ul>`}
       ${c.soloTique.length > 0 && html`<h3>➕ En el tique pero no en el carro</h3>
-        <p class="meta">Decid qué es para que pase a la despensa (o dejadlo en «Solo en Gastos»).</p>
+        <p class="meta">Di qué es para que pase a la despensa (o déjalo en «Solo en Gastos»).</p>
         <ul class="filas extra">
           ${c.soloTique.map((l, i) => html`<li>
             <span class="nombre">${l.texto}<small>${l.cantidad ? `${l.cantidad}${l.kg ? ' kg' : ' ×'} · ` : ''}${euros(pagado(l))}</small></span>
@@ -2614,7 +2614,7 @@ function Pagar({ almacen, datos, sesion, catalogo, compra, carro, onCerrar, onLi
 
     <label>Total pagado${tique ? ' (del tique)' : ' (cámbialo si el tique dice otra cosa)'}
       <input inputmode="decimal" value=${total} onInput=${(e) => setTotal(e.target.value)} /></label>
-    <p class="meta">Al confirmar: lo que os lleváis pasa a la despensa, la compra queda en Gastos${tique ? ' con las líneas del tique' : ''} y los precios nuevos se guardan.</p>
+    <p class="meta">Al confirmar: lo que te llevas pasa a la despensa, la compra queda en Gastos${tique ? ' con las líneas del tique' : ''} y los precios nuevos se guardan.</p>
     <button class="boton grande" disabled=${guardando || !!leyendo} onClick=${pagar}>${guardando ? 'Guardando…' : `Ya hemos pagado · ${euros(totalNum)}`}</button>
   </${Hoja}>`;
 }
@@ -2639,11 +2639,11 @@ function CogerOtraCosa({ almacen, datos, sesion, onCerrar, onListo }) {
     setLeyendo(true);
     try {
       const ean = await leerCodigoDeBarras(fichero);
-      if (!ean) { mostrarAviso('No veo el código de barras. Escribid el nombre.'); return; }
+      if (!ean) { mostrarAviso('No veo el código de barras. Escribe el nombre.'); return; }
       const r = await preguntarPorCodigo(sesion, ean);
       const productos = [...(r.conocidos ?? []), ...(r.exacto && Array.isArray(r.parecidos?.[r.exacto]) ? r.parecidos[r.exacto] : [])];
       const nombre = r.ficha?.nombre ?? productos[0]?.nombre;
-      if (!nombre) { mostrarAviso('No conozco ese código. Escribid el nombre.'); return; }
+      if (!nombre) { mostrarAviso('No conozco ese código. Escribe el nombre.'); return; }
       const corto = nombreSencillo(nombre, r.ficha?.marca ?? productos[0]?.marca) || nombre;
       const { articulo: conocido } = elegirArticulo({ nombre: corto, productoIds: productos.map((p) => p.id), datos });
       const a = conocido ?? await obtenerArticulo(almacen, corto, 'ud', seccionDe(corto, r.ficha?.categorias ?? []));
@@ -2729,7 +2729,7 @@ function CamposLista({ almacen, datos, fila, onCerrar }) {
     </div>
     ${unidad === 'otra' && html`<input placeholder="Por ejemplo: tarrinas, la grande, para 4…" value=${otra} onInput=${(e) => setOtra(e.target.value)} />`}
     ${fila.tipo === 'auto' && fila.cantidad != null && html`<p class="meta">Las recetas piden ${formatoCantidad(fila.cantidad, a?.unidad)}.</p>`}
-    ${!propias.includes(unidad) && html`<p class="meta">Así sale en la lista. A la despensa no se suma sola; al comprarlo podéis poner cuánto es.</p>`}
+    ${!propias.includes(unidad) && html`<p class="meta">Así sale en la lista. A la despensa no se suma sola; al comprarlo puedes poner cuánto es.</p>`}
     <label>Marca o nota (opcional)
       <input placeholder="Por ejemplo: Puleva, sin lactosa, la grande…" value=${marca} onInput=${(e) => setMarca(e.target.value)} /></label>
     <p class="meta">Sale así en la lista, en WhatsApp y en el enlace.</p>
@@ -2869,7 +2869,7 @@ function Comparar({ almacen, datos, sesion, items, onCerrar }) {
       const consultas = [...porTexto.values()];
       for (let i = 0; i < consultas.length; i += 4) {
         setEstado('buscando');
-        setMensaje(`Buscando en vuestros tiques… ${i} de ${consultas.length}`);
+        setMensaje(`Buscando en tus tiques… ${i} de ${consultas.length}`);
         const tanda = consultas.slice(i, i + 4);
         await catalogo.buscar(tanda.map(({ texto, supers }) => ({ texto, supers })));
         await enlazar(tanda.flatMap((c) => c.tareas));
@@ -2893,7 +2893,7 @@ function Comparar({ almacen, datos, sesion, items, onCerrar }) {
     ...item,
     candidatos: Object.fromEntries(SUPERS.map(([s]) => [s, candidatosDe(datos, catalogo, item, s)])),
   })));
-  // Columnas: los súper con algún precio de vuestros tiques.
+  // Columnas: los súper con algún precio de tus tiques.
   const columnas = SUPERS.filter(([s]) => cesta.lineas.some((l) => l.porSuper[s]));
   const sueltos = columnas.filter(([s]) => !cesta.activos.includes(s) && cesta.lineas.some((l) => l.porSuper[s]));
   const rejilla = `grid-template-columns: minmax(0, 1.1fr) repeat(${columnas.length}, minmax(0, 1fr))`;
@@ -2922,7 +2922,7 @@ function Comparar({ almacen, datos, sesion, items, onCerrar }) {
                   ? `Repartiendo ahorrarías ${euros(cesta.ahorro)}: no compensa ir a dos sitios (menos de ${AHORRO_MINIMO_PARA_REPARTIR} €).`
                   : 'Repartiendo no se ahorra nada.'}</span>`}
           <small>Comparando ${cesta.comunes} de ${items.length} cosas, las que tienen precio en ${cesta.activos.map(nombreSuper).join(' y ')}.</small>
-          ${sueltos.map(([s, n]) => html`<small>${n}: solo ${cesta.lineas.filter((l) => l.porSuper[s]).length} precios de vuestros tiques; cuenta en "Si repartes".</small>`)}
+          ${sueltos.map(([s, n]) => html`<small>${n}: solo ${cesta.lineas.filter((l) => l.porSuper[s]).length} precios de tus tiques; cuenta en "Si repartes".</small>`)}
         </div>`}
       ${r.tipo === 'sin_datos' && !ocupado && html`<p class="vacio">Aún no hay precios para comparar. Llegan solos al guardar tiques en Gastos.</p>`}
 
@@ -2962,7 +2962,7 @@ function Comparar({ almacen, datos, sesion, items, onCerrar }) {
       `}
 
       ${cesta.sinPrecio.length > 0 && !ocupado && html`<p class="nota">Sin producto todavía: ${cesta.sinPrecio.map((l) => l.item.nombre).join(', ')}. Tócalo para buscarlo con otras palabras.</p>`}
-      <p class="meta">Precios de vuestros tiques${dias != null ? (dias < 1 ? ', de hoy' : `, el más antiguo de hace ${dias} día${dias === 1 ? '' : 's'}`) : ''}.
+      <p class="meta">Precios de tus tiques${dias != null ? (dias < 1 ? ', de hoy' : `, el más antiguo de hace ${dias} día${dias === 1 ? '' : 's'}`) : ''}.
         Cada tique nuevo los pone al día.</p>
 
       ${elegir && html`<${ElegirProducto} almacen=${almacen} datos=${datos} catalogo=${catalogo} item=${elegir}
@@ -3011,7 +3011,7 @@ function ElegirProducto({ almacen, datos, catalogo, item, linea, onCerrar, onCam
             <br /><small>${elegidoAMano ? 'Elegido por ti.' : 'Elegido por la app: el más barato de los que encajan.'}</small>`
         : 'Todavía no hay producto en este súper.'}</p>
       ${elegidoAMano && html`<p><button class="enlace" onClick=${queElijaLaApp}>Que elija la app (el más barato)</button></p>`}
-      <p><small>Aquí salen los productos de vuestros tiques de ${s ? nombreSuper(s) : 'cada súper'}.</small></p>
+      <p><small>Aquí salen los productos de tus tiques de ${s ? nombreSuper(s) : 'cada súper'}.</small></p>
       <form class="fila-campo" onSubmit=${(e) => e.preventDefault()}>
         <input type="search" value=${texto} onInput=${(e) => setTexto(e.target.value)} />
       </form>
@@ -3035,7 +3035,7 @@ function ElegirProducto({ almacen, datos, catalogo, item, linea, onCerrar, onCam
             </div>
           </li>`;
         })}
-        ${resultados.length === 0 && html`<li class="vacio">Nada con ese nombre en vuestros tiques. Prueba con otras palabras, como sale en el tique.</li>`}
+        ${resultados.length === 0 && html`<li class="vacio">Nada con ese nombre en tus tiques. Prueba con otras palabras, como sale en el tique.</li>`}
       </ul>
       ${disgustos.length > 0 && html`
         <h3>No le gusta</h3>
@@ -3098,14 +3098,14 @@ function MisSupers({ almacen, datos }) {
   const deTiques = SUPERS.filter(([id]) => !propios.some((s) => s.clave === id));
   return html`
     <h3>Mis supermercados</h3>
-    <p class="texto-suave">Salen al revisar un tique y al ir a comprar. Los que aparecen en vuestros tiques se añaden solos.</p>
+    <p class="texto-suave">Salen al revisar un tique y al ir a comprar. Los que aparecen en tus tiques se añaden solos.</p>
     <ul class="filas">
       ${propios.map((s) => html`<li><span class="nombre">${s.nombre}</span>
         <${BotonSeguro} texto="Quitar" pregunta=${`¿Quitar ${s.nombre} de tus súper? Sus tiques no se borran.`} si="Sí, quitar"
           onClick=${() => almacen.borrar('supers', [s.id])} /></li>`)}
-      ${deTiques.map(([id, n]) => html`<li><span class="nombre">${n}<small> · de vuestros tiques</small></span></li>`)}
+      ${deTiques.map(([id, n]) => html`<li><span class="nombre">${n}<small> · de tus tiques</small></span></li>`)}
     </ul>
-    ${!propios.length && !deTiques.length && html`<p class="vacio">Aún no hay ninguno. Añade donde soléis comprar.</p>`}
+    ${!propios.length && !deTiques.length && html`<p class="vacio">Aún no hay ninguno. Añade donde sueles comprar.</p>`}
     <${NuevoSuper} almacen=${almacen} datos=${datos} />`;
 }
 
@@ -3270,7 +3270,7 @@ function MarcasArticulo({ almacen, datos, sesion, articuloId, onCerrar }) {
     <${Hoja} titulo=${a.nombre} onCerrar=${onCerrar}>
       ${!sesion && html`<p class="texto-suave">Las fotos y marcas de los súper se ven con la cuenta de la casa (no en el modo de prueba).</p>`}
       ${sesion && !marcas.length && html`<p class="texto-suave">Todavía no hay marcas de ${a.nombre}. Se irán añadiendo al guardar tiques,
-        o búscala abajo entre lo que habéis comprado.</p>`}
+        o búscala abajo entre lo que has comprado.</p>`}
       <ul class="marcas">
         ${marcas.map((m) => {
           const url = urlDeMarca(m, fotosCasa);
@@ -3299,17 +3299,17 @@ function MarcasArticulo({ almacen, datos, sesion, articuloId, onCerrar }) {
       </ul>
       <input ref=${camara} type="file" accept="image/*" capture="environment" hidden onChange=${guardarFoto} />
       ${enTiques.length > 0 && html`
-        <h3 class="categoria">En vuestros tiques</h3>
+        <h3 class="categoria">En tus tiques</h3>
         <ul class="lista-simple">
           ${enTiques.slice(0, 8).map((x) => html`<li>${x.texto} <small class="meta">· ${nombreSuper(x.s) ?? 'Otro'} · ${euros(x.pagado)}${x.veces > 1 ? ` · ${x.veces} veces` : ''}</small></li>`)}
         </ul>`}
       ${sesion && html`
         <h3 class="categoria">Añadir una marca</h3>
         <form class="fila-campo" onSubmit=${(e) => { e.preventDefault(); buscar(); }}>
-          <input value=${texto} onInput=${(e) => setTexto(e.target.value)} aria-label="Buscar en vuestros tiques" />
+          <input value=${texto} onInput=${(e) => setTexto(e.target.value)} aria-label="Buscar en tus tiques" />
           <button class="boton" disabled=${buscando}>${buscando ? 'Buscando…' : 'Buscar'}</button>
         </form>
-        <p class="texto-suave">Busca entre lo que ha salido en vuestros tiques. La foto la hacéis con el móvil.</p>
+        <p class="texto-suave">Busca entre lo que ha salido en tus tiques. La foto la haces con el móvil.</p>
         ${resultados && !resultados.length && html`<p class="vacio">No he encontrado nada más con ese nombre.</p>`}
         ${resultados?.length > 0 && html`<ul class="marcas">
           ${resultados.map((p) => html`<li>
@@ -3558,7 +3558,7 @@ function PantallaGastos({ almacen, datos, sesion }) {
       </div>
 
       ${conOtros && html`<${AvisoGarantia} datos=${datos} onVer=${setGarantiaAbierta} />`}
-      ${!grupos.length && html`<p class="vacio">Aún no hay tiques. Añade el primero y aquí verás lo que gastáis por semana, mes y año.</p>`}
+      ${!grupos.length && html`<p class="vacio">Aún no hay tiques. Añade el primero y aquí verás lo que gastas por semana, mes y año.</p>`}
       ${actual && html`
         <div class="tarjeta-gasto">
           <span class="meta">${tituloPeriodo(actual.inicio, periodo)}</span>
@@ -3572,11 +3572,11 @@ function PantallaGastos({ almacen, datos, sesion }) {
               <div><span>${nombreDe(s)}</span><b>${euros(v)}</b></div>`)}
           </div>
           ${ahorro && (ahorro.ahorro >= 0.5
-            ? html`<p class="ahorro">Con lo que os costó en otros súper, comprando cada cosa donde salió más barata habríais pagado <b>${euros(ahorro.ahorro)}</b> menos.</p>
+            ? html`<p class="ahorro">Con lo que te costó en otros súper, comprando cada cosa donde salió más barata habrías pagado <b>${euros(ahorro.ahorro)}</b> menos.</p>
                 <ul class="lista-simple ahorro-detalle">
                   ${ahorro.detalle.slice(0, 5).map((x) => html`<li>${x.texto}: ${euros(x.pagado)} → ${euros(x.precio)} en ${nombreSuper(x.en)}</li>`)}
                 </ul>`
-            : ahorro.pagado > 0 && SUPERS.length > 1 && html`<p class="ahorro bien">Buena compra: por lo que os costó en otros súper, no habríais ahorrado casi nada.</p>`)}
+            : ahorro.pagado > 0 && SUPERS.length > 1 && html`<p class="ahorro bien">Buena compra: por lo que te costó en otros súper, no habrías ahorrado casi nada.</p>`)}
         </div>`}
       ${categorias.length > 0 && html`
         <h3 class="categoria">En qué se va</h3>
@@ -3727,7 +3727,7 @@ function RevisarTique({ almacen, datos, sesion, leido, onCerrar }) {
       </div>
       <label class="casilla"><input type="checkbox" checked=${marcar} onChange=${(e) => setMarcar(e.target.checked)} />
         Tachar de la lista lo que ya está comprado</label>
-      ${superId && html`<p class="nota">Los precios de este tique se guardan para saber lo que os cuesta cada cosa en ${nombreSuper(superId)}.</p>`}
+      ${superId && html`<p class="nota">Los precios de este tique se guardan para saber lo que te cuesta cada cosa en ${nombreSuper(superId)}.</p>`}
       <div class="pie">
         ${repetido && html`<div class="repetido">
           <b>⚠ Este tique parece que ya está guardado</b>
@@ -3776,8 +3776,15 @@ export function ProponerSemana({ almacen, datos, sesion, desde, onCerrar }) {
   const [ofertas, setOfertas] = useState(new Set());
   const [azar, setAzar] = useState(0);
   const [quitadas, setQuitadas] = useState(new Set());
+  const [momentos, setMomentosEstado] = useState(leerMomentosMenu);
+  const setMomentos = (l) => { setMomentosEstado(l); setQuitadas(new Set()); try { localStorage.setItem('momentos-menu', JSON.stringify(l)); } catch { /* nada */ } };
   const hoy = fechaISO();
   const inicio = desde < hoy ? hoy : desde;
+  // Si en casa hay pocos desayunos, también vale cualquiera del recetario de la app (se guarda en casa al aceptar).
+  const { recetas: recetario } = useRecetario(sesion?.cliente ?? null);
+  const desayunosApp = useMemo(() => (momentos.includes('desayuno') && datos.recetas.filter(esDeDesayuno).length < 7
+    ? (recetario ?? []).filter((r) => !r.oculta && esDeDesayuno(r) && !recetaGuardada(datos, r.id)) : []), [recetario, momentos, datos.recetas]);
+  const candidatas = useMemo(() => [...datos.recetas, ...desayunosApp], [datos.recetas, desayunosApp]);
 
   useEffect(() => {
     if (!sesion) return;
@@ -3804,33 +3811,48 @@ export function ProponerSemana({ almacen, datos, sesion, desde, onCerrar }) {
       }
       return cache.get(r.id);
     };
-    return proponerMenu(datos, {
-      desde: inicio, dias: 7, raciones, ofertas,
+    return proponerMenu({ ...datos, recetas: candidatas }, {
+      desde: inicio, dias: 7, raciones, ofertas, momentos,
       azar: azar === 0 ? () => 0.5 : Math.random,
       descartar: (r) => prohibido.length > 0 && Object.keys(choques(nombres(r), prohibido, r.etiquetas ?? [])).length > 0,
       nutrientes, pocaSal: perfiles.some((p) => p.dietas?.includes('poca_sal')),
     });
-  }, [azar, ofertas, tabla, perfiles]);
+  }, [azar, ofertas, tabla, perfiles, momentos, candidatas]);
+  const sinDesayunos = momentos.includes('desayuno') && !candidatas.some(esDeDesayuno);
   const elegidas = propuesta.filter((p) => !quitadas.has(`${p.fecha}|${p.momento}`));
 
   const aceptar = async () => {
-    await almacen.insertar('plan', elegidas.map(({ motivo, kcal, ...p }) => ({ ...p, cocinado: false })));
+    const filas = [];
+    for (const { motivo, kcal, ...p } of elegidas) {
+      const deApp = desayunosApp.find((r) => r.id === p.receta_id);
+      const receta = deApp ? await guardarDelRecetario(almacen, deApp) : null;
+      filas.push({ ...p, receta_id: receta?.id ?? p.receta_id, cocinado: false });
+    }
+    await almacen.insertar('plan', filas);
     mostrarAviso(`${elegidas.length} comidas añadidas al plan. Lo que falte sale en la Lista.`);
     onCerrar();
   };
 
   return html`
     <${Hoja} titulo="Menú propuesto" onCerrar=${onCerrar}>
+      <div class="chips chips-envuelve" role="group" aria-label="Qué comidas">
+        ${MOMENTOS_MENU.map(([m, nombre]) => {
+          const si = momentos.includes(m);
+          return html`<button type="button" class="chip ${si ? 'activo' : ''}" aria-pressed=${si}
+            onClick=${() => setMomentos(si ? (momentos.length > 1 ? momentos.filter((x) => x !== m) : momentos) : MOMENTOS_MENU.map(([x]) => x).filter((x) => x === m || momentos.includes(x)))}>${si ? '✓ ' : ''}${nombre}</button>`;
+        })}
+      </div>
+      ${sinDesayunos && html`<p class="meta">Para proponer desayunos hace falta tener alguna receta de desayuno guardada. En el Recetario de la app hay muchas en «Desayunos y meriendas».</p>`}
       ${!datos.recetas.length ? html`<p class="vacio">Primero carga o crea alguna receta en la pestaña Recetas.</p>`
-        : !propuesta.length ? html`<p class="vacio">Esta semana ya tiene todas las comidas y cenas puestas.</p>`
+        : !propuesta.length ? html`<p class="vacio">${sinDesayunos ? 'No hay nada que proponer todavía.' : 'Esta semana ya tiene puesto todo lo que has elegido.'}</p>`
         : html`
-          <p class="texto-suave">Elegido con lo que hay en casa${ofertas.size ? ', lo que está de oferta' : ''}${tabla ? ', platos equilibrados' : ''} y sin repetir lo de los últimos días. Quita lo que no os apetezca.</p>
+          <p class="texto-suave">Elegido con lo que hay en casa${ofertas.size ? ', lo que está de oferta' : ''}${tabla ? ', platos equilibrados' : ''} y sin repetir lo de los últimos días. Quita lo que no te apetezca.</p>
           ${perfiles.length > 0 && html`<p class="meta">Para ${perfiles.length > 1 ? `${perfiles.slice(0, -1).map((p) => p.nombre).join(', ')} y ${perfiles.at(-1).nombre}` : perfiles[0].nombre}: ${raciones} ${raciones === 1 ? 'ración' : 'raciones'} por comida${prohibido.length ? `, sin recetas con ${prohibido.map((x) => nombreRestriccion(x).toLowerCase()).join(', ')}` : ''}.</p>`}
           <div class="filas">
             ${propuesta.map((p) => {
               const k = `${p.fecha}|${p.momento}`;
               const fuera = quitadas.has(k);
-              const r = datos.recetas.find((x) => x.id === p.receta_id);
+              const r = candidatas.find((x) => x.id === p.receta_id);
               return html`
                 <div class="propuesta ${fuera ? 'fuera' : ''}">
                   <div>
@@ -3853,6 +3875,12 @@ export function ProponerSemana({ almacen, datos, sesion, desde, onCerrar }) {
 // ---------------------------------------------------------------------------
 // App principal
 // ---------------------------------------------------------------------------
+const MOMENTOS_MENU = [['desayuno', 'Desayuno'], ['comida', 'Comida'], ['cena', 'Cena']];
+const leerMomentosMenu = () => {
+  try { const l = JSON.parse(localStorage.getItem('momentos-menu')); if (Array.isArray(l) && l.length) return l; } catch { /* nada */ }
+  return ['comida', 'cena'];
+};
+
 const PESTANAS = [['inicio', 'Inicio', '🏠'], ['plan', 'Plan', '📅'], ['recetas', 'Recetas', '📖'], ['despensa', 'Despensa', '🧺'], ['lista', 'Lista', '🛒'], ['gastos', 'Gastos', '💶']];
 
 /**

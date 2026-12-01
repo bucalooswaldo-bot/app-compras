@@ -131,7 +131,7 @@ export function filasDeIdeas(recetas, fecha, tiene, { excluir = [], porFila = 10
     .filter(({ c }) => c.total >= 2 && c.tengo / c.total >= 0.5)
     .sort((a, b) => (b.c.tengo / b.c.total) - (a.c.tengo / a.c.total) || b.c.tengo - a.c.tengo);
   const enCasaFila = coger(puntuadas.map(({ r }) => r));
-  if (enCasaFila.length >= 3) filas.push({ id: 'casa', titulo: 'Con lo que tenéis en casa', subtitulo: 'Os falta poco o nada', recetas: enCasaFila, cobertura: true });
+  if (enCasaFila.length >= 3) filas.push({ id: 'casa', titulo: 'Con lo que tienes en casa', subtitulo: 'Te falta poco o nada', recetas: enCasaFila, cobertura: true });
 
   const t = temporada(fecha);
   filas.push({ id: 'temporada', titulo: t.titulo, subtitulo: t.subtitulo, recetas: coger(base.filter(t.vale)) });

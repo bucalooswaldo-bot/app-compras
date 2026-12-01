@@ -1,7 +1,7 @@
 // Añadir a la despensa con una foto del producto: cálculos sin pantalla (se prueban con `node --test`).
 //
 //   superPorMarca:   Hacendado -> Mercadona, Milbona -> Lidl, HiperDino -> HiperDino…
-//   superProbable:   la marca, y si no lo dice, donde soléis comprar ese artículo (tiques)
+//   superProbable:   la marca, y si no lo dice, donde sueles comprar ese artículo (tiques)
 //   nombreSencillo:  "Patatas fritas clásicas Hacendado 300 g" -> "Patatas fritas clásicas"
 //   elegirArticulo:  qué artículo de la casa es (o ninguno: será nuevo)
 //   cantidadASumar:  1 ud, o los gramos/ml del paquete si el artículo se cuenta por peso
@@ -34,7 +34,7 @@ export function superPorMarca(marca, nombre = '') {
 }
 
 /**
- * En qué súper lo habéis comprado, lo más probable.
+ * En qué súper lo has comprado, lo más probable.
  * @returns {{ supermercado: string|null, motivo: string|null }}
  */
 export function superProbable({ marca, nombre, exacto, articuloId, datos }) {
@@ -50,7 +50,7 @@ export function superProbable({ marca, nombre, exacto, articuloId, datos }) {
       if (s && s !== 'otro') veces[s] = (veces[s] ?? 0) + 1;
     }
     const [mejor] = Object.entries(veces).sort((a, b) => b[1] - a[1]);
-    if (mejor) return { supermercado: mejor[0], motivo: 'donde lo soléis comprar' };
+    if (mejor) return { supermercado: mejor[0], motivo: 'donde lo sueles comprar' };
   }
   return { supermercado: null, motivo: null };
 }
