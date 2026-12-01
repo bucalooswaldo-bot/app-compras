@@ -2,7 +2,7 @@
 import { html, useState, useEffect } from '../vendor/preact-htm.js';
 import {
   ACTIVIDADES, OBJETIVOS, ALERGENOS, DIETAS, necesidades, factorRacion, admiteObjetivo, choques, nombreDe,
-  leerPerfiles, guardarPerfiles,
+  leerPerfiles, guardarPerfiles, leerNoGusta, noGustaEn,
 } from './perfiles.js';
 import { cifra } from './nutricion.js';
 import { Hoja, BotonSeguro } from './app.js';
@@ -29,7 +29,7 @@ const Chips = ({ opciones, valor, onCambio, multiple = false }) => html`<div cla
 
 const VACIA = { nombre: '', sexo: 'mujer', edad: '', peso: '', altura: '', actividad: 'poco', objetivo: 'mantener', embarazo: false, alergias: [], dietas: [] };
 
-function EditarPersona({ persona, onGuardar, onBorrar, onCerrar }) {
+export function EditarPersona({ persona, onGuardar, onBorrar, onCerrar }) {
   const [f, setF] = useState({ ...VACIA, ...persona });
   const poner = (k) => (v) => setF((p) => ({ ...p, [k]: v }));
   const n = necesidades(f);
@@ -98,18 +98,32 @@ export function PersonasCasa() {
       onBorrar=${() => { guardarPerfiles(perfiles.filter((x) => x.id !== editando.id)); setEditando(null); }} />`}`;
 }
 
-/** Aviso en una receta si choca con la alergia o la dieta de alguien de casa. */
+/** Lo que no gusta en casa (se actualiza al cambiarlo). */
+export function useNoGusta() {
+  const [lista, setLista] = useState(leerNoGusta);
+  useEffect(() => {
+    const al = () => setLista(leerNoGusta());
+    window.addEventListener('perfiles', al);
+    window.addEventListener('storage', al);
+    return () => { window.removeEventListener('perfiles', al); window.removeEventListener('storage', al); };
+  }, []);
+  return lista;
+}
+
+/** Aviso en una receta si choca con la alergia o la dieta de alguien de casa, o lleva algo que no gusta. */
 export function AvisoPersonas({ nombres, etiquetas }) {
   const perfiles = usePerfiles();
+  const disgustos = noGustaEn(nombres, useNoGusta());
   const avisos = perfiles.flatMap((p) => {
     const c = choques(nombres, [...(p.alergias ?? []), ...(p.dietas ?? [])], etiquetas);
     return Object.entries(c).map(([id, ings]) => ({ quien: p.nombre, id, ings }));
   });
-  if (!avisos.length) return null;
+  if (!avisos.length && !disgustos.length) return null;
   return html`<div class="aviso-personas" role="note">
+    ${disgustos.map((d) => html`<p>👎 Lleva <b>${d.que.toLowerCase()}</b>, que no les gusta <span class="meta">(${d.ings.join(', ')})</span></p>`)}
     ${avisos.map((a) => html`<p>⚠️ <b>${a.quien}</b>: ${ALERGENOS.some((x) => x[0] === a.id) ? `lleva ${nombreDe(a.id).toLowerCase()} ` : `no es ${nombreDe(a.id).toLowerCase()} `}
       <span class="meta">(${a.ings.join(', ')})</span></p>`)}
-    <p class="meta">Revisa también las etiquetas de lo que compres: pueden llevar trazas.</p>
+    ${avisos.length > 0 && html`<p class="meta">Revisa también las etiquetas de lo que compres: pueden llevar trazas.</p>`}
   </div>`;
 }
 

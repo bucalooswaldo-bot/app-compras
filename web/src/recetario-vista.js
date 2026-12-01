@@ -10,6 +10,7 @@ import { Nutricion } from './nutricion-vista.js';
 import { AvisoPersonas } from './perfiles-vista.js';
 import { ingredientesDeRecetario } from './nutricion.js';
 import { Hoja, Contador, ElegirDia, Miniatura, mostrarAviso, compartir, useFotoParaEnviar } from './app.js';
+import { FichaReceta } from './ficha-receta.js';
 
 /** Las recetas del recetario (null mientras carga; [] si no se pudo). */
 export function useRecetario(cliente) {
@@ -60,6 +61,12 @@ export function RecetarioApp({ almacen, datos, sesion, abrirReceta, editarReceta
   const nRevisadas = visibles.filter((r) => r.revisada).length;
   const nOcultas = recetas.length - visibles.length;
   const viendo = viendoId && recetas.find((r) => r.id === viendoId);
+  const corazon = async (r, g) => {
+    try {
+      if (g) await almacen.actualizar('recetas', g.id, { favorita: !g.favorita });
+      else { await guardarDelRecetario(almacen, r, { favorita: true }); mostrarAviso('♥ Guardada en favoritas'); }
+    } catch (e) { console.error(e); mostrarAviso(`No se pudo guardar: ${e.message ?? e}`); }
+  };
   const abrir = (r) => {
     const g = recetaGuardada(datos, r.id);
     // Quien corrige el recetario ve siempre la receta del recetario (para poder editarla)
@@ -79,18 +86,12 @@ export function RecetarioApp({ almacen, datos, sesion, abrirReceta, editarReceta
       ${tiposDe(recetas).map(({ tipo: t }) => html`<button class="chip ${tipo === t ? 'activo' : ''}" onClick=${() => setTipo(tipo === t ? null : t)}>${t}</button>`)}
     </div>
     ${lista.length === 0 && html`<p class="vacio">No hay recetas así en el recetario.</p>`}
-    <ul class="tarjetas">
+    <ul class="rejilla-recetas">
       ${lista.slice(0, cuantas).map((r) => {
         const g = recetaGuardada(datos, r.id);
-        return html`<li>
-          <button class="tarjeta con-foto" onClick=${() => abrir(r)}>
-            <${Miniatura} receta=${r} url=${r.foto} />
-            <span class="texto-tarjeta">
-              <strong>${g?.favorita ? '★ ' : ''}${editor && r.revisada ? '✓ ' : ''}${r.nombre}</strong>
-              <small>${[r.tipo, detalles(r)].filter(Boolean).join(' · ')}</small>
-            </span>
-          </button>
-        </li>`;
+        return html`<${FichaReceta} key=${r.id} receta=${r} url=${r.foto} favorita=${g?.favorita}
+          extra=${editor && r.revisada ? '✓ revisada' : ''} onAbrir=${() => abrir(r)}
+          onCorazon=${() => corazon(r, g)} />`;
       })}
     </ul>
     ${lista.length > cuantas && html`<p class="pie"><button class="boton secundario" onClick=${() => setCuantas(cuantas + POR_PAGINA)}>
