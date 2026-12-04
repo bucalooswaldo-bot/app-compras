@@ -2646,7 +2646,7 @@ function CogerOtraCosa({ almacen, datos, sesion, onCerrar, onListo }) {
     await apuntar(a, c.detalle);
   };
   const porFoto = async (fichero) => {
-    if (!sesion || sesion.hogarId === 'demo') { mostrarAviso('En la versión de prueba la cámara no busca productos: escribid el nombre.'); return; }
+    if (!sesion || sesion.hogarId === 'demo') { mostrarAviso('En la versión de prueba la cámara no busca productos: escribe el nombre.'); return; }
     setLeyendo(true);
     try {
       const ean = await leerCodigoDeBarras(fichero);
