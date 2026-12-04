@@ -924,3 +924,89 @@ label.casilla input { width: auto; margin: 0; }
 .baldosa.si::after { content: "✓"; position: absolute; top: -8px; right: -8px; width: 22px; height: 22px; border-radius: 50%; background: var(--marca); color: #fff; font-size: 0.75rem; display: grid; place-items: center; }
 .fila-planear { display: flex; justify-content: space-between; align-items: center; margin: 0; }
 .planear > .enlace { justify-self: center; }
+
+/* --- Estilo «Mantel» (dic 2026, lo eligió Mary): letra de libro de cocina, tarjetas suaves, fondo crema ---
+   Fraunces (títulos) y DM Sans (texto), licencia SIL OFL, guardadas en web/fuentes/ para que funcione sin conexión. */
+@font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 500 800; font-display: swap; src: url(fuentes/fraunces.woff2) format('woff2'); }
+@font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 400 700; font-display: swap; src: url(fuentes/dm-sans.woff2) format('woff2'); }
+:root {
+  --letra-titulo: 'Fraunces', Georgia, serif;
+  --letra: 'DM Sans', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --sombra: 0 1px 2px rgb(90 50 20 / 0.05), 0 4px 14px rgb(90 50 20 / 0.07);
+  --sombra-alta: 0 8px 24px rgb(90 50 20 / 0.12);
+  --redondo: 20px;
+}
+:root:not([data-theme="dark"]) { --fondo: #fbf5ec; --panel: #fffdf9; --linea: #ede3d6; --suave: #85786d; --texto: #2a211c; --marca-claro: #f4dcd0; --letras: #1f4d33; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fondo: #141715; --panel: #1d211e; --linea: #2e342f; --suave: #9aa29c; --texto: #e9ece9; --marca-claro: #3b231b; --letras: #9fd3b0; } }
+body { font-family: var(--letra); }
+h1, h2, .hoja-cab h2, .destacada-nombre strong, .planear-heroe h2, .codigo, .tarjeta-gasto .cifra, .cocina-paso {
+  font-family: var(--letra-titulo); letter-spacing: -0.01em; font-weight: 700;
+}
+h3 { letter-spacing: -0.005em; }
+
+/* Cabecera: título grande con letra de libro, en verde; sin cajita del plato */
+.cabecera { border-bottom: 0; padding-top: calc(14px + env(safe-area-inset-top)); padding-bottom: 6px; }
+.cabecera .titulo-pregunta { font-family: var(--letra-titulo); font-size: 1.55rem; line-height: 1.12; color: var(--letras); }
+.plato-cabecera { display: none; }
+.cabecera .letras-menuda { height: 46px; }
+
+/* Pestañas: icono pequeño con una pastilla detrás cuando está elegida */
+.pestanas { background: var(--panel); border-top: 1px solid var(--linea); }
+.pestanas .ico { font-size: 1.25rem; display: grid; place-items: center; width: 54px; height: 30px; border-radius: 999px; transition: background 0.15s; }
+.pestanas .activa { color: var(--marca); font-weight: 700; }
+.pestanas .activa .ico { background: var(--marca-claro); }
+
+/* Tarjetas y botones más suaves */
+.boton { border-radius: 14px; font-weight: 700; }
+.boton.secundario { background: var(--marca-claro); border-color: transparent; color: var(--marca); }
+input, select, textarea { border-radius: 14px; }
+.chip { font-weight: 600; }
+.filas, .tarjeta, .tarjeta-inicio, .tarjeta-casa, .tabla-precios, .productos, .opciones, .marcas li, .precio-hoy,
+.super-boton, .producto-ficha, .tarjeta-gasto, .tarjeta-ofertas, .hl-receta, .vacio-con-boton, .bandeja, .dia {
+  border-radius: var(--redondo);
+}
+.filas li.bajo:first-child { border-radius: var(--redondo) var(--redondo) 0 0; }
+.hoja { border-radius: 24px 24px 0 0; }
+.hoja-cab { border-bottom: 0; padding-top: 16px; }
+.hoja-cab h2 { font-size: 1.35rem; color: var(--letras); }
+.partes { background: color-mix(in srgb, var(--linea) 70%, var(--fondo)); border-radius: 16px; }
+.partes button { border-radius: 12px; }
+.categoria { font-weight: 700; letter-spacing: 0.08em; }
+.ico-pasillo { box-shadow: none; background: transparent; }
+.marcar, .caja { border-radius: 8px; }
+.marcar { border-color: #cdb9a3; }
+.marcar.marcado { border-color: var(--verde); }
+
+/* Inicio */
+.saludo { font-size: 0.95rem; }
+.saludo b { font-family: var(--letra-titulo); font-size: 1.7rem; color: var(--letras); display: block; line-height: 1.15; }
+.destacada { border-radius: 26px; box-shadow: var(--sombra-alta); }
+.destacada-nombre strong { font-size: 1.6rem; }
+.destacada .acciones .boton.otra, .destacada .acciones .boton.secundario { background: var(--marca-claro); color: var(--marca); border: 0; }
+.fila-ideas-cabeza h2 { font-size: 1.25rem; }
+.tarjeta-inicio h2 { font-size: 1.2rem; color: var(--letras); }
+.idea .foto-idea, .foto-idea { border-radius: 16px; }
+.comida-hoy .miniatura, .comida-plan .miniatura { border-radius: 12px; }
+
+/* Plan */
+.dia-chip { border: 0; border-radius: 14px; box-shadow: var(--sombra); background: var(--panel); }
+.dia-chip b { font-family: var(--letra-titulo); font-size: 1.2rem; }
+.dia-chip.hoy { background: var(--letras); color: #fff; }
+.dia-chip.hoy small { color: #cfe3d5; }
+.dia-chip.hoy .puntos i { background: #fff; }
+.puntos i { background: var(--marca); }
+.dia { box-shadow: var(--sombra); }
+.dia.hoy { outline: 2px solid var(--letras); }
+.dia h3 { font-family: var(--letra-titulo); font-size: 1.15rem; color: var(--letras); }
+.hueco .etiqueta-momento { font-weight: 700; letter-spacing: 0.08em; }
+.comida-plan { border-radius: 16px; padding: 8px; }
+.comida-plan .miniatura { width: 64px; }
+.comida-plan .comida-texto strong { font-family: var(--letra-titulo); font-size: 1.02rem; font-weight: 700; }
+.anadir { border: 2px dashed #d9c9b6; border-radius: 14px; color: var(--suave); font-weight: 600; }
+.planear-heroe { background: var(--letras); border-radius: 22px; }
+:root[data-theme="dark"] .planear-heroe { background: #1f3427; }
+.baldosa { border-radius: 18px; }
+
+/* Recetas */
+.ficha-boton { border-radius: 20px; }
+.ficha-texto strong { font-family: var(--letra-titulo); font-weight: 700; font-size: 1rem; }

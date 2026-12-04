@@ -177,7 +177,7 @@ export function PantallaInicio({ almacen, datos, sesion, abrirReceta, editarRece
 
   return html`
     <section class="inicio">
-      <p class="saludo"><b>${s}</b> · ${fecha}</p>
+      <p class="saludo"><b>${s}</b> <span class="fecha-hoy">${fecha.charAt(0).toUpperCase() + fecha.slice(1)}</span></p>
       <${OfrecerAvisos} sesion=${sesion} />
 
       ${deHoy.length > 0 && html`<div class="tarjeta-inicio">
