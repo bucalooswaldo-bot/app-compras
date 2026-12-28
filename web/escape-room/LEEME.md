@@ -7,3 +7,4 @@ Juego aparte de Menuda; solo comparte la web y el proyecto de Supabase.
 - Datos: esquema `escape_room` y funciones `public.escape_*` (migración `0022`, que explica cómo borrarlo todo).
 - Las claves de los enlaces solo están en la base de datos. No las escribas en el repositorio.
 - `img/`: fotos hechas con Magnific. Cada sala tiene una foto de fondo y recortes que se superponen al abrir cosas; sus posiciones están en `FOTOS` (`motor.js`). Si cambias código o fotos, sube el número `?v=` de `index.html`.
+- `libre.html` + `libre.js`: las mismas historias sin competición, para compartir con cualquiera. Usa `motor.js` pero no llama al servidor: el progreso queda en el navegador de cada persona.
