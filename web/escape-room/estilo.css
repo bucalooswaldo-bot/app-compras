@@ -1,0 +1,102 @@
+:root{color-scheme:dark;--deep:#0f3336;--slot:#1b4a4d;--wall:#1f5557;--cream:#f6e7c8;--paper:#f6e7c8;--red:#d93d2e;--brass:#d6a748;--ink:#12292b;--ink2:#28565a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--cream);font:17px/1.5 Cabin,"Trebuchet MS",sans-serif;overflow:hidden}
+h1,h2,h3{font-family:var(--tit,"Stardos Stencil"),Rockwell,serif;line-height:1.05;margin:0;text-wrap:balance}
+button,.btn{font:600 16px/1.2 Cabin,"Trebuchet MS",sans-serif;min-height:44px;padding:8px 16px;border:0;border-radius:6px;background:var(--cream);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:hover,.btn:hover{background:#fff}
+button:disabled{opacity:.55;cursor:default}
+button.go{background:var(--red);color:#fff;font-size:18px;padding:13px 24px}button.go:hover{filter:brightness(.9)}
+button.alt{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+input,select{font:17px/1.3 Cabin,"Trebuchet MS",sans-serif;min-height:48px;width:100%;padding:8px 14px;border:2px solid var(--ink);border-radius:6px;background:#fffaf0;color:#12292b}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+#app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+header{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--deep)}
+header h1{font-size:22px;flex:1}
+#time{font:700 24px/1 Cabin,sans-serif;font-variant-numeric:tabular-nums;padding:0 6px}
+#time.low{color:#ffb0a3}
+#wrap{position:relative;background:var(--wall)}
+#room{height:100%;overflow-x:auto;overflow-y:hidden}
+#room svg{display:block;height:100%;width:max(100%,calc((100dvh - 180px)*1.7143));overflow:visible}
+.arrow{position:absolute;top:45%;width:44px;padding:0;font-size:24px;opacity:.92}
+#izq{left:8px}#der{right:8px}
+#anf{position:absolute;left:12px;right:12px;top:12px;margin:0 auto;max-width:560px;background:#fffaf0;color:#12292b;border-radius:8px;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px #0007}
+#anf p{margin:0;flex:1}#anf button{background:#12292b;color:#fff}
+.hot{cursor:pointer;outline:none}
+.hot .halo{fill:#fff;opacity:0}
+.hot:hover .halo{opacity:.13}.hot:focus-visible .halo{opacity:.25;stroke:#fff;stroke-width:5}
+footer{background:var(--deep);padding:8px 16px 12px;display:grid;gap:8px}
+#msg{margin:0;min-height:3em;max-width:75ch;display:flex;align-items:center}
+#inv{display:flex;gap:8px;min-height:58px;align-items:center;overflow-x:auto}
+#inv button{flex:none;background:var(--slot);color:var(--cream);padding:6px 12px 6px 6px}
+#inv button:hover{filter:brightness(1.2)}
+#inv button[aria-pressed=true]{background:var(--brass);color:var(--ink)}
+#inv svg{width:42px;height:42px}
+#inv i{opacity:.8;font-style:normal}
+dialog{border:0;border-radius:10px;padding:0;width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--paper);color:var(--ink);box-shadow:0 20px 60px #0009;overflow:auto}
+dialog::backdrop{background:#0a1214cc}
+dialog>div{padding:22px}
+dialog h2{font-size:32px;margin-bottom:10px;padding-right:50px}
+dialog p{margin:0 0 12px;max-width:62ch}
+dialog button{background:var(--ink);color:#fff}dialog button:hover{background:var(--ink2)}
+dialog button.alt{background:transparent;color:var(--ink)}
+dialog :focus-visible{outline-color:var(--red)}
+#x{position:sticky;float:right;top:12px;margin:12px 12px 0 0;width:44px;padding:0;font-size:24px;z-index:2}
+.pic{display:block;width:100%;max-height:46dvh;margin:0 auto 12px;border-radius:6px}
+.wheels{display:flex;justify-content:center;gap:8px;margin:14px 0}
+.wheels div{display:grid;gap:4px;width:64px;text-align:center}
+.wheels button{padding:0}
+.wheels .ico{height:44px;margin:auto}
+.wheels b{font:700 40px/1.4 "Stardos Stencil",Rockwell,serif;background:#fff;border-radius:6px;box-shadow:inset 0 9px 9px -6px #0005,inset 0 -9px 9px -6px #0005}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
+.fb{text-align:center;font-weight:700;min-height:1.5em;margin:10px auto 0!important;color:#a01f12}
+.flags{display:flex;justify-content:center;gap:10px;margin:12px 0}
+.flags svg{width:18%;max-width:92px;filter:drop-shadow(0 2px 2px #0005)}
+.book{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;background:#fffaf0;border-radius:6px;padding:14px}
+.book div{display:flex;align-items:center;gap:8px;font:700 24px "Stardos Stencil",serif}.book svg{width:min(56px,65%)}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.keys button{display:grid;justify-items:center;gap:4px;padding:10px 2px}.keys svg{width:44px}
+.leds{display:flex;justify-content:center;gap:12px;margin:14px 0}.leds i{width:20px;height:20px;border-radius:50%;background:#0003}.leds i.on{background:var(--red)}
+.hoja{background:#fffaf0;border-radius:6px;padding:16px 18px;margin:0 0 12px}.hoja p:last-child{margin:0}
+.hoja ul{list-style:none;margin:0;padding:0}.hoja li{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid #0002}.hoja li:last-child{border:0}.hoja li b{white-space:nowrap}
+#cover{position:fixed;inset:0;background:var(--deep);z-index:5;overflow:auto;display:grid}
+#cover>svg{grid-area:1/1;width:100%;height:100%;min-height:100%}
+#cover>.txt{grid-area:1/1;position:relative;align-self:center;width:min(500px,100%);padding:26px;margin-left:max(0px,5vw);background:var(--deep);border-radius:12px}
+#cover h1{font-size:clamp(36px,8vw,50px);margin-bottom:14px}
+#cover p{margin:0 0 14px}
+#cover .row{justify-content:start}
+.pasos{list-style:none;padding:0;margin:0 0 16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pasos li{border-top:6px solid #fff5;padding-top:6px;line-height:1.25;font-size:15px}
+.pasos .hecha{border-color:var(--brass)}.pasos .ahora{border-color:#fff}
+label{display:block;font-weight:700;margin-bottom:6px}
+.err{color:#ffd0c7;font-weight:700;min-height:1.5em;margin:8px 0!important}
+.rank{list-style:none;margin:0 0 16px;padding:0}
+.rank li{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 12px;border-radius:8px}
+.rank li+li{margin-top:6px}.rank li{background:#ffffff1c}
+.rank li:first-child{background:var(--brass);color:#12292b;padding-block:16px}
+.rank strong{font:700 34px/1 "Stardos Stencil",serif}.rank b{overflow-wrap:anywhere;font-size:20px;line-height:1.2}.rank small{font-size:14px;display:block;font-weight:400}
+.rank time{font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
+@media(max-width:640px){#cover>.txt{align-self:end;margin:0;width:100%;border-radius:0;padding:20px}header{gap:6px;padding:6px 10px}header h1{font-size:18px}header button{padding:6px 10px}#time{font-size:20px}dialog>div{padding:18px}dialog h2{font-size:27px}.wheels{gap:5px}.wheels div{width:52px}.book{gap:8px;padding:10px}}
+.rain{animation:r .7s linear infinite}@keyframes r{to{transform:translate(-20px,80px)}}
+.sea{animation:s 5s ease-in-out infinite alternate}@keyframes s{to{transform:translate(-26px,5px)}}
+.flame{animation:f 1.6s ease-in-out infinite alternate;transform-origin:50% 100%;transform-box:fill-box}@keyframes f{to{transform:scale(.88,1.12)}}
+.via{animation:v linear infinite}@keyframes v{to{transform:translate(-400px,0)}}
+@media(prefers-reduced-motion:reduce){.rain,.sea,.flame,.via{animation:none}}
+/* panel del anfitrión */
+body.panel{overflow:auto;background:#f4efe4;color:#12292b;color-scheme:light}
+.panel main{max-width:980px;margin:0 auto;padding:28px 16px 60px}
+.panel h1{font-size:clamp(32px,6vw,46px);margin-bottom:10px}.panel h2{font-size:26px;margin:34px 0 12px}
+.panel button,.panel .btn{background:#12292b;color:#fff}.panel button:hover,.panel .btn:hover{background:#28565a}
+.panel button.alt{background:transparent;color:#12292b}
+.panel :focus-visible{outline-color:#d93d2e}
+.panel .rank li{background:#fff}.panel .rank li:first-child{background:#ffcf5c}
+.jug{background:#fff;border-radius:10px;padding:14px 16px;margin-bottom:10px;display:grid;gap:10px}
+.jug>div{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.jug b{font-size:20px;flex:1 1 160px;overflow-wrap:anywhere}
+.barras{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px!important}
+.barras span{display:block;font-size:14px;line-height:1.3}.barras i{display:block;height:10px;border-radius:5px;background:#e2dccd;overflow:hidden;margin-bottom:4px}.barras i u{display:block;height:100%;background:#2f7f82}.barras .no u{background:#d93d2e}.barras .si u{background:#e0a21b}
+.env{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:10px;align-items:end}
+@media(max-width:640px){.env{grid-template-columns:minmax(0,1fr)}}
+.panel details{background:#fff;border-radius:10px;padding:12px 16px;margin-bottom:10px}.panel summary{cursor:pointer;font-weight:700;min-height:30px}
+.panel ol{padding-left:22px;margin:10px 0 0}.panel li{margin-bottom:6px}

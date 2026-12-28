@@ -1,0 +1,8 @@
+# Competición de escape room
+
+Juego aparte de Menuda; solo comparte la web y el proyecto de Supabase.
+
+- `index.html?j=CLAVE`: enlace personal de cada jugador. `anfitrion.html?o=CLAVE`: panel de quien organiza.
+- `motor.js`: motor común. `salas/*.js`: cada historia, con sus códigos, textos y pistas al principio. Si cambias un código, cambia también las soluciones de `anfitrion.html`.
+- Datos: esquema `escape_room` y funciones `public.escape_*` (migración `0022`, que explica cómo borrarlo todo).
+- Las claves de los enlaces solo están en la base de datos. No las escribas en el repositorio.

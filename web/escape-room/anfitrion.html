@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Panel del anfitrión</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;600;700&family=Stardos+Stencil:wght@700&display=swap">
+<link rel="stylesheet" href="estilo.css"></head><body class="panel"><main>
+<h1>Panel del anfitrión</h1><p id="estado" role="status">Cargando…</p>
+<section id="todo" hidden>
+<div id="ranking"></div>
+<h2>Jugadores</h2><div id="lista"></div>
+<form id="fa" class="env"><div><label for="quien">Añadir a alguien</label><input id="quien" maxlength="24" autocomplete="off" placeholder="Nombre"></div><div><button>Crear su enlace</button></div></form>
+<h2>Mandar un mensaje a la partida</h2><p>Aparece en la pantalla de quien elijas en unos segundos. Úsalo para dar ánimos o una pista sin penalización.</p>
+<form id="fm" class="env"><div><label for="para">Para</label><select id="para"></select></div><div><label for="texto">Mensaje</label><input id="texto" maxlength="160" autocomplete="off"></div><button>Enviar</button></form><p id="ok" role="status"></p>
+<h2>Soluciones</h2><p>Para que puedas ayudar. No enseñes esta pantalla a quien juega.</p><div id="sol"></div>
+<h2>Competición</h2><p>Si alguien no va a terminar, ciérrala: la clasificación sale con lo que haya. Una competición nueva crea enlaces distintos para las mismas personas y deja de mostrar la actual.</p>
+<div style="display:flex;flex-wrap:wrap;gap:10px"><button id="cerrar"></button><button id="nueva" class="alt">Empezar una competición nueva</button></div>
+</section></main>
+<script src="config.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),org=new URLSearchParams(location.search).get('o')||'';
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const H=['La receta robada','El último tren','El faro apagado'];let D=null,armado=null,arm=0;
+async function pide(a='ver',v=null,t=null){const r=await fetch(CONFIG.url+'/rest/v1/rpc/escape_org',{method:'POST',headers:{apikey:CONFIG.clave,'Content-Type':'application/json'},body:JSON.stringify({p_org:org,p_accion:a,p_valor:v,p_texto:t})});if(!r.ok)throw 0;return r.json()}
+const enlace=t=>new URL('./?j='+t,location.href).href, nom=j=>j.nombre||j.invitado||'Sin nombre';
+function pinta(){
+ const J=D.jugadores,ac=J.filter(j=>j.acabado).length;$('todo').hidden=false;
+ $('estado').textContent=D.cerrada?'La competición está cerrada.':D.ranking&&J.length?'Han acabado todos. Ya ven la clasificación en su enlace.':`${ac} de ${J.length} han acabado. La clasificación aparecerá cuando termine la última persona.`;
+ $('ranking').innerHTML=D.ranking?.length?`<ol class="rank">${D.ranking.map(x=>`<li><strong>${+x.puesto}</strong><b>${esc(x.nombre)}<small>${+x.salas} de 3 historias, ${+x.pistas} ${x.pistas===1?'pista':'pistas'}</small></b><time>${mmss(x.tiempo)}</time></li>`).join('')}</ol>`:'';
+ const f=document.activeElement?.dataset?.k;
+ $('lista').innerHTML=J.map(j=>{const u=enlace(j.token),viva=j.salas.find(s=>!s.fin),txt=`Hola, ${nom(j)}. Este es tu enlace personal para la competición de escape room: ${u}`;
+  return `<div class="jug"><div><b>${esc(nom(j))}</b><span>${j.acabado?'Ha terminado':viva?'Jugando ahora':j.salas.length?'Descansando entre historias':j.nombre?'Dentro, sin empezar':'Aún no ha entrado'}</span></div>
+  <div class="barras">${H.map((h,i)=>{const s=j.salas.find(x=>x.n===i+1);return `<span class="${s?.resuelta?'si':s?.fin?'no':''}"><i><u style="width:${s?Math.max(4,s.gastado/12):0}%"></u></i>${h}<br>${s?(s.resuelta?'Resuelta en '+mmss(s.gastado):s.fin?'Sin resolver':'Lleva '+mmss(s.gastado))+(s.pistas?`, ${s.pistas} ${s.pistas===1?'pista':'pistas'}`:''):'Pendiente'}</span>`}).join('')}</div>
+  <div><button data-k="c${j.token}" data-copia="${j.token}">Copiar enlace</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">Enviar por WhatsApp</a>${j.salas.length||j.nombre?`<button class="alt" data-k="r${j.token}" data-dos="reiniciar" data-t="${j.token}">${armado==='reiniciar'+j.token?'Confirmar: borra su partida':'Empezar de cero'}</button>`:`<button class="alt" data-k="q${j.token}" data-dos="quitar" data-t="${j.token}">${armado==='quitar'+j.token?'Confirmar: quitar':'Quitar'}</button>`}</div></div>`}).join('')||'<p>Todavía no hay nadie. Añade a la primera persona.</p>';
+ if(f)document.querySelector(`[data-k="${f}"]`)?.focus();
+ const p=$('para').value,op='<option value="">Todos</option>'+J.map(j=>`<option value="${esc(j.token)}">${esc(nom(j))}</option>`).join('');if($('para').dataset.op!==op&&document.activeElement!==$('para')){$('para').dataset.op=op;$('para').innerHTML=op;$('para').value=p;if($('para').selectedIndex<0)$('para').selectedIndex=0}
+ $('cerrar').textContent=D.cerrada?'Volver a abrirla':armado==='cerrar'?'Confirmar: cerrar y dar la clasificación':'Cerrar la competición';
+ $('nueva').textContent=armado==='nueva'?'Confirmar: enlaces nuevos':'Empezar una competición nueva'}
+async function haz(...a){try{const d=await pide(...a);if(!d){$('estado').textContent='Este enlace de anfitrión no es válido. Ábrelo completo.';return false}D=d;pinta();return true}catch(e){$('estado').textContent='Sin conexión con la competición. Reintentando…';return false}}
+const dos=(k,f)=>{if(armado===k){armado=null;f()}else{armado=k;clearTimeout(arm);arm=setTimeout(()=>{armado=null;pinta()},6000);pinta()}};
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.copia){try{await navigator.clipboard.writeText(enlace(b.dataset.copia));b.textContent='Copiado'}catch(x){b.textContent='No se pudo copiar'}setTimeout(()=>pinta(),1800)}
+ else if(b.dataset.dos)dos(b.dataset.dos+b.dataset.t,()=>haz(b.dataset.dos,b.dataset.t))
+ else if(b.id==='cerrar')D.cerrada?haz('abrir'):dos('cerrar',()=>haz('cerrar'));
+ else if(b.id==='nueva')dos('nueva',()=>haz('nueva'))});
+$('fa').onsubmit=async e=>{e.preventDefault();if($('quien').value.trim()&&await haz('anadir',null,$('quien').value))$('quien').value=''};
+$('fm').onsubmit=async e=>{e.preventDefault();if(!$('texto').value.trim())return;const o=await haz('mensaje',$('para').value||null,$('texto').value);$('ok').textContent=o?'Mensaje enviado.':'No se ha enviado. Prueba otra vez.';if(o)$('texto').value='';setTimeout(()=>$('ok').textContent='',4000)};
+const SOL=[['Toca la pizarra. Croissant 6, magdalena 4, cereza 1.','Nevera: 461. Dentro hay una llave dorada.','Usa la llave dorada en la vitrina para ver la tarta.','Aparta el retrato. Caja fuerte: chocolate, nata, fresa, nata, pistacho.','La receta forma con sus iniciales la palabra de la puerta: HORNO.'],['Lee la postal del asiento y apaga la lámpara: Roma, París, Lisboa, Viena.','Pesos de las maletas en ese orden. Maletín: 7294.','La libreta pide la hora de llegada a Puerto Viejo. Caja del freno: 2350.','Usa la palanca roja en la caja del freno y toca la puerta.'],['Nota del impermeable y reloj de pared. Cajón: 435.','Usa la llave pequeña en la alacena para conseguir el libro de señales.','Las banderas dicen BRISA. Esa palabra abre el cofre, con el fusible dentro.','Aparta la alfombra y usa el destornillador en la tabla para sacar la manivela.','Pon el fusible y la manivela en la máquina. Secuencia del barco: blanco, rojo, azul, rojo, verde.','Toca la puerta.']];
+$('sol').innerHTML=SOL.map((s,i)=>`<details><summary>${H[i]}</summary><ol>${s.map(x=>`<li>${x}</li>`).join('')}</ol></details>`).join('');
+haz();setInterval(()=>{if(!document.hidden)haz()},5000);
+}
+</script></body></html>
