@@ -5,6 +5,38 @@ const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const box=(x,y,w,h)=>`M${x} ${y}h${w}v${h}h${-w}Z`;
 const hot=(id,label,g,halo)=>`<g class="hot" data-hot="${id}" tabindex="0" role="button" aria-label="${label}">${g}<path class="halo" d="${halo}"/></g>`;
 
+/* Fotos: img/<nombre>.webp. FOTOS guarda dónde va cada recorte en el plano de 1200 x 700. */
+const FOTOS={
+ 'p-base':[-100,0,1400,700],
+ 'p-nota':[395.2,336.1,89.5,53.7],
+ 'p-retrato':[787.9,65.6,185.9,328.1],
+ 'p-caja':[794.9,63.6,209.8,227.7],
+ 'p-vitrina':[534.4,171,258.5,258.5],
+ 'p-nevera':[974.9,124.3,270.5,497.2],
+ 't-base':[-100,0,1400,700],
+ 't-postal':[183.4,463.4,92.5,63.6],
+ 't-maletin':[536.4,320.2,171,135.2],
+ 't-freno':[836.6,220.7,206.8,147.2],
+ 't-puerta':[1025.6,91.5,173,495.2],
+ 't-palanca':[885,277.9,100.2,121.7],
+ 'f-base':[-100,0,1400,700],
+ 'f-nota':[846.6,381.8,49.7,41.8],
+ 'f-alacena':[204.3,155.1,248.6,188.9],
+ 'f-cofre':[216.2,348,228.7,151.1],
+ 'f-cajon':[514.5,425.6,206.8,63.6],
+ 'f-alfombra':[367.3,544.9,517,155.1],
+ 'f-rollo':[-22.4,499.1,340.1,137.2],
+ 'f-tabla':[367.3,541.9,676.1,158.1],
+ 'f-manivela':[1033.5,432.5,151.1,136.2],
+ 'f-luz':[-100,0,1400,700]};
+const foto=k=>{const[x,y,w,h]=FOTOS[k];return `<image href="img/${k}.webp" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none"/>`};
+/* En pantallas muy anchas la foto se funde con el color de la sala por los lados. */
+const marco=c=>`<defs><linearGradient id="mizq"><stop stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient><linearGradient id="mder"><stop stop-color="${c}" stop-opacity="0"/><stop offset="1" stop-color="${c}"/></linearGradient></defs><g pointer-events="none"><path d="M-101-1h70v702h-70Z" fill="url(#mizq)"/><path d="M1231-1h70v702h-70Z" fill="url(#mder)"/><path d="M-3000-1h2900v702h-2900ZM1300-1h2900v702h-2900Z" fill="${c}"/></g>`;
+const cartel=k=>`<svg viewBox="0 0 1200 800" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><image href="img/portada-${k}.webp" width="1200" height="800" preserveAspectRatio="xMaxYMid slice"/></svg>`;
+const enMemoria={};
+const precarga=l=>l.forEach(k=>{if(!enMemoria[k]){const i=enMemoria[k]=new Image();i.src=`img/${k}.webp`}});
+const PORTADAS=['pasteleria','tren','faro','final'].map(k=>'portada-'+k);
+
 /* ---------- servidor ---------- */
 async function rpc(f,args){
  const r=await fetch(CONFIG.url+'/rest/v1/rpc/escape_'+f,{method:'POST',headers:{apikey:CONFIG.clave,'Content-Type':'application/json'},body:JSON.stringify(args)});
@@ -32,9 +64,10 @@ function recibe(e){E=e;desde=Date.now();
 
 /* ---------- sala ---------- */
 function estilo(r){for(const[k,v]of Object.entries(r.colores))document.documentElement.style.setProperty('--'+k,v)}
+let dibujo='';
 function pinta(){
  const f=document.activeElement?.dataset?.hot,x=$('room').scrollLeft;
- $('room').innerHTML=R.sala();$('room').scrollLeft=x;if(f)$('room').querySelector(`[data-hot=${f}]`)?.focus({preventScroll:true});
+ const h=R.sala();if(h!==dibujo||!$('room').firstChild){$('room').innerHTML=dibujo=h;$('room').scrollLeft=x}if(f)$('room').querySelector(`[data-hot=${f}]`)?.focus({preventScroll:true});
  $('inv').innerHTML=S.inv.length?S.inv.map(o=>`<button data-obj="${o}" aria-pressed="${sel===o}"><svg viewBox="0 0 42 42">${R.objetos[o][1]}</svg>${R.objetos[o][0]}</button>`).join(''):'<i>Aún no llevas nada encima.</i>';
  $('msg').textContent=S.msg;hora();guarda()}
 function hora(){const q=Math.max(0,TOTAL-gastado());$('time').textContent=mmss(q);$('time').classList.toggle('low',q<180);return q}
@@ -60,9 +93,9 @@ const pasos=()=>`<ol class="pasos">${Salas.map((r,i)=>{const p=E.salas.find(s=>s
 function fallo(){cubre(Salas[2].portada(0),`<h1>No hay conexión</h1><p>No he podido hablar con la competición. Comprueba tu internet y vuelve a intentarlo; tu partida está guardada.</p><div class="row"><button class="go" data-act="recarga">Reintentar</button></div>`)}
 function avanza(){
  if(!E)return cubre(Salas[2].portada(0),`<h1>Falta tu enlace</h1><p>Este juego se abre con un enlace personal. Pide el tuyo a quien organiza la competición y ábrelo completo.</p>`);
- if(!E.nombre){n=0;estilo(Salas[0]);return cubre(Salas[0].portada(0),`<h1>Tres historias, un solo ganador</h1><p>Sales de tres sitios cerrados resolviendo acertijos. Tienes 20 minutos para cada historia y juegas en solitario. Gana quien resuelva más historias en menos tiempo.</p><p>Cada pista suma un minuto. El reloj solo corre dentro de una historia, así que puedes descansar entre una y otra.</p><form id="fn"><label for="nombre">Tu nombre</label><input id="nombre" maxlength="24" autocomplete="off" value="${esc(E.invitado)}"><p class="err" id="err" role="alert"></p><div class="row"><button class="go">Entrar</button></div></form>`)}
+ if(!E.nombre){n=0;estilo(Salas[0]);precarga([...PORTADAS,...Salas[0].fotos]);return cubre(Salas[0].portada(0),`<h1>Tres historias, un solo ganador</h1><p>Sales de tres sitios cerrados resolviendo acertijos. Tienes 20 minutos para cada historia y juegas en solitario. Gana quien resuelva más historias en menos tiempo.</p><p>Cada pista suma un minuto. El reloj solo corre dentro de una historia, así que puedes descansar entre una y otra.</p><form id="fn"><label for="nombre">Tu nombre</label><input id="nombre" maxlength="24" autocomplete="off" value="${esc(E.invitado)}"><p class="err" id="err" role="alert"></p><div class="row"><button class="go">Entrar</button></div></form>`)}
  if(E.acabado)return final();
- const viva=E.salas.find(s=>!s.fin),ant=E.salas.filter(s=>s.fin).at(-1);n=viva?viva.n:(ant?.n||0)+1;R=Salas[n-1];estilo(R);
+ const viva=E.salas.find(s=>!s.fin),ant=E.salas.filter(s=>s.fin).at(-1);n=viva?viva.n:(ant?.n||0)+1;R=Salas[n-1];estilo(R);precarga([...R.fotos,...PORTADAS,...(Salas[n]?.fotos||[])]);
  const pr=ant&&!viva?`<p><b>${ant.resuelta?`${Salas[ant.n-1].victoria} Has tardado ${mmss(ant.gastado)}.`:`«${Salas[ant.n-1].titulo}» se queda sin resolver y cuenta 20 minutos.`}</b></p>`:'';
  cubre(R.portada(0),`${pr}<h1>${R.titulo}</h1><p>${R.intro}</p>${pasos()}<p>${viva?'El reloj sigue corriendo.':'Al empezar corre el reloj: 20 minutos.'}</p><div class="row"><button class="go" data-act="jugar">${viva?'Continuar':'Empezar la historia'}</button></div>`)}
 function final(){

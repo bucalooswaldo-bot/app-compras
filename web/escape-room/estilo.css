@@ -24,8 +24,8 @@ header h1{font-size:22px;flex:1}
 #anf{position:absolute;left:12px;right:12px;top:12px;margin:0 auto;max-width:560px;background:#fffaf0;color:#12292b;border-radius:8px;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px #0007}
 #anf p{margin:0;flex:1}#anf button{background:#12292b;color:#fff}
 .hot{cursor:pointer;outline:none}
-.hot .halo{fill:#fff;opacity:0}
-.hot:hover .halo{opacity:.13}.hot:focus-visible .halo{opacity:.25;stroke:#fff;stroke-width:5}
+.hot .halo{fill:#fff;opacity:0;filter:blur(7px)}
+.hot:hover .halo{opacity:.13}.hot:focus-visible .halo{opacity:.3;stroke:#fff;stroke-width:5;filter:none}
 footer{background:var(--deep);padding:8px 16px 12px;display:grid;gap:8px}
 #msg{margin:0;min-height:3em;max-width:75ch;display:flex;align-items:center}
 #inv{display:flex;gap:8px;min-height:58px;align-items:center;overflow-x:auto}
@@ -78,11 +78,9 @@ label{display:block;font-weight:700;margin-bottom:6px}
 .rank strong{font:700 34px/1 "Stardos Stencil",serif}.rank b{overflow-wrap:anywhere;font-size:20px;line-height:1.2}.rank small{font-size:14px;display:block;font-weight:400}
 .rank time{font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
 @media(max-width:640px){#cover>.txt{align-self:end;margin:0;width:100%;border-radius:0;padding:20px}header{gap:6px;padding:6px 10px}header h1{font-size:18px}header button{padding:6px 10px}#time{font-size:20px}dialog>div{padding:18px}dialog h2{font-size:27px}.wheels{gap:5px}.wheels div{width:52px}.book{gap:8px;padding:10px}}
-.rain{animation:r .7s linear infinite}@keyframes r{to{transform:translate(-20px,80px)}}
-.sea{animation:s 5s ease-in-out infinite alternate}@keyframes s{to{transform:translate(-26px,5px)}}
 .flame{animation:f 1.6s ease-in-out infinite alternate;transform-origin:50% 100%;transform-box:fill-box}@keyframes f{to{transform:scale(.88,1.12)}}
 .via{animation:v linear infinite}@keyframes v{to{transform:translate(-400px,0)}}
-@media(prefers-reduced-motion:reduce){.rain,.sea,.flame,.via{animation:none}}
+@media(prefers-reduced-motion:reduce){.flame,.via{animation:none}}
 /* panel del anfitrión */
 body.panel{overflow:auto;background:#f4efe4;color:#12292b;color-scheme:light}
 .panel main{max-width:980px;margin:0 auto;padding:28px 16px 60px}
