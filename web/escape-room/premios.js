@@ -6,12 +6,12 @@ const NOM=['La receta robada','El último tren','El faro apagado'];
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const dura=s=>{const m=Math.floor(s/60),r=s%60,a=m===1?'1 minuto':m+' minutos',b=r===1?'1 segundo':r+' segundos';return !m?b:!r?a:`${a} y ${b}`};
 const lista=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a.at(-1);
-const VIDEO=new URL('./video/?v=2',location.href).href;
+const VIDEO=new URL('./video/?v=3',location.href).href;
 let firma='',url=null,blob=null,video=null,textos=[];
 
 /* ---------- textos ---------- */
 const FINALES=['Y ahora, tu invitación: cuento contigo para mi próximo escape room, una noche en el antiguo Egipto y jugando en equipo. Mira el vídeo y ve preparando la linterna 🏺 En cuanto tenga la fecha te aviso.',
- 'Y esto no acaba aquí: te invito a «El nombre borrado», el escape room que estoy preparando. Esta vez nos juntamos todos y se juega en equipo. Dale al vídeo 👀 La fecha te la digo pronto.',
+ 'Y esto no acaba aquí: te invito a «No digas su nombre», el escape room que estoy preparando. Esta vez nos juntamos todos y se juega en equipo. Dale al vídeo 👀 La fecha te la digo pronto.',
  'Descansa, que te va a hacer falta: tienes sitio reservado en el siguiente. Doce salas, una sola noche y el antiguo Egipto. Está todo en el vídeo 🔦 Te aviso con la fecha.',
  'Esto era solo el calentamiento. Lo gordo viene ahora y te invito a jugarlo: Egipto, de noche y en equipo. Mira el vídeo y dime si te atreves a entrar 😈 Pronto te digo la fecha.'];
 function detalles(x,j,D){ /* lo mejor de cada partida, de más a menos especial */
@@ -80,8 +80,8 @@ const archivo=()=>new File([blob],'clasificacion.png',{type:'image/png'});
 const HAZ={
  async crea(b){b.disabled=true;b.textContent='Creando…';const antes=firma;
   try{const n=await dibuja(JSON.parse(caja.dataset.r));if(antes!==firma)return;blob=n;url=URL.createObjectURL(blob);
-   document.getElementById('pi').innerHTML=`<img src="${url}" alt="Clasificación final" style="display:block;width:min(100%,420px);border-radius:10px;margin-bottom:12px"><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px">${window.ClipboardItem?'<button data-pr="copiaimg">Copiar imagen</button>':''}<a class="btn" download="clasificacion.png" href="${url}">Descargar imagen</a><a class="btn" download="el-nombre-borrado.mp4" href="video/promo.mp4">Descargar vídeo</a></div>`;
-   if(navigator.canShare){video||=new File([await(await fetch('video/promo.mp4')).blob()],'el-nombre-borrado.mp4',{type:'video/mp4'});if(navigator.canShare({files:[archivo(),video]}))caja.querySelectorAll('[data-pr=comparte]').forEach(x=>x.hidden=false)}}
+   document.getElementById('pi').innerHTML=`<img src="${url}" alt="Clasificación final" style="display:block;width:min(100%,420px);border-radius:10px;margin-bottom:12px"><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px">${window.ClipboardItem?'<button data-pr="copiaimg">Copiar imagen</button>':''}<a class="btn" download="clasificacion.png" href="${url}">Descargar imagen</a><a class="btn" download="no-digas-su-nombre.mp4" href="video/promo.mp4?v=2">Descargar vídeo</a></div>`;
+   if(navigator.canShare){video||=new File([await(await fetch('video/promo.mp4?v=2')).blob()],'no-digas-su-nombre.mp4',{type:'video/mp4'});if(navigator.canShare({files:[archivo(),video]}))caja.querySelectorAll('[data-pr=comparte]').forEach(x=>x.hidden=false)}}
   catch(e){b.disabled=false;b.textContent='No se ha podido crear. Prueba otra vez'}},
  async copiaimg(b){try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);avisa(b,'Copiada')}catch(e){avisa(b,'No se pudo copiar')}},
  /* Algunos móviles pierden el texto al compartir archivos: queda también copiado para pegarlo. */
