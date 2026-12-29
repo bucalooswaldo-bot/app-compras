@@ -46,13 +46,13 @@ function escribe(D){
 /* ---------- imagen ---------- */
 const carga=s=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=s});
 async function dibuja(R){
- const [foto]=await Promise.all([carga('img/portada-final.webp'),document.fonts.load('700 90px "Stardos Stencil"'),document.fonts.load('700 40px Cabin'),document.fonts.load('400 28px Cabin')]);
+ const [foto,sello]=await Promise.all([carga('img/portada-final.webp'),carga('img/sello.webp'),document.fonts.load('700 90px "Stardos Stencil"'),document.fonts.load('700 40px Cabin'),document.fonts.load('400 28px Cabin')]);
  const W=1080,fila=R.length>8?92:108,y0=585,H=Math.max(1350,y0+R.length*fila+90),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
  g.fillStyle='#0f3336';g.fillRect(0,0,W,H);
  const h=790,w=h*foto.width/foto.height;g.drawImage(foto,W-w,0,w,h);
  let f=g.createLinearGradient(0,0,760,0);f.addColorStop(0,'#0a2326cc');f.addColorStop(1,'#0a232600');g.fillStyle=f;g.fillRect(0,0,W,h);
  f=g.createLinearGradient(0,330,0,h);f.addColorStop(0,'#0f333600');f.addColorStop(.75,'#0f3336f2');f.addColorStop(1,'#0f3336');g.fillStyle=f;g.fillRect(0,330,W,h-329);
- g.textBaseline='alphabetic';g.fillStyle='#ffd98a';g.font='700 34px Cabin,sans-serif';g.fillText('Tres historias, un escape',64,150);
+ g.textBaseline='alphabetic';g.fillStyle='#ffd98a';g.font='700 34px Cabin,sans-serif';g.drawImage(sello,60,36,130,130);g.fillText('Tres historias, un escape',212,113);
  g.fillStyle='#fff6e0';g.font='700 104px "Stardos Stencil",serif';g.fillText('Clasificación',60,262);g.fillText('final',60,366);
  const corta=(t,m)=>{if(g.measureText(t).width<=m)return t;while(t&&g.measureText(t+'…').width>m)t=t.slice(0,-1);return t+'…'};
  R.forEach((x,i)=>{const y=y0+i*fila,a=fila-12,m=y+a/2,p=+x.puesto,oro=p===1;

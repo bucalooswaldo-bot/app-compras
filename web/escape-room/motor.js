@@ -88,7 +88,7 @@ async function gana(){jugando=false;bien();if($('dlg').open)cierra();di('Guardan
  try{recibe(await insiste('resolver',{p_token:token,p_sala:n},()=>$('msg').textContent='Sin conexión. Reintentando guardar tu tiempo…'));avanza()}catch(e){fallo()}}
 
 /* ---------- pantallas ---------- */
-function cubre(arte,html){jugando=false;if($('dlg').open)cierra();$('app').inert=true;const c=$('cover');c.hidden=false;c.innerHTML=arte+`<div class="txt">${html}</div>`;c.scrollTop=0}
+function cubre(arte,html){jugando=false;if($('dlg').open)cierra();$('app').inert=true;const c=$('cover');c.hidden=false;c.innerHTML=arte+`<div class="txt"><img class="sello" src="img/sello.webp" alt="Waldo's Dream Escape Room" width="104" height="104">${html}</div>`;c.scrollTop=0}
 const pasos=()=>`<ol class="pasos">${Salas.map((r,i)=>{const p=E.salas.find(s=>s.n===i+1);return `<li class="${p?.fin?'hecha':i+1===n?'ahora':''}">${r.titulo}<br><b>${p?.fin?(p.resuelta?mmss(p.gastado):'Sin resolver'):i+1===n?'Ahora':'Después'}</b></li>`}).join('')}</ol>`;
 function fallo(){cubre(Salas[2].portada(0),`<h1>No hay conexión</h1><p>No he podido hablar con la competición. Comprueba tu internet y vuelve a intentarlo; tu partida está guardada.</p><div class="row"><button class="go" data-act="recarga">Reintentar</button></div>`)}
 function avanza(){

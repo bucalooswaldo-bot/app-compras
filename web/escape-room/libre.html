@@ -3,22 +3,22 @@
 <title>Tres historias, un escape</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <meta property="og:title" content="Tres historias, un escape"><meta property="og:description" content="Tres salas cerradas y 20 minutos para salir de cada una. ¿Te atreves?">
-<meta property="og:image" content="https://bucalooswaldo-bot.github.io/app-compras/escape-room/img/enlace.jpg">
+<meta property="og:site_name" content="Waldo's Dream Escape Room"><meta property="og:image" content="https://bucalooswaldo-bot.github.io/app-compras/escape-room/img/waldos-dream.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Waldo's Dream Escape Room"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;600;700&family=Stardos+Stencil:wght@700&family=Limelight&family=Chango&display=swap">
-<link rel="stylesheet" href="estilo.css?v=2"><style>
+<link rel="stylesheet" href="estilo.css?v=3"><style>
 .menu{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}
 .menu li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 12px;border-radius:8px;background:#ffffff1c}
 .menu b{font-size:19px;line-height:1.2}.menu span{grid-row:2;font-size:15px;line-height:1.3}.menu button{grid-area:1/2/3/3}
 </style></head><body>
 <div id="app" inert>
-<header><h1 id="tit">Tres historias</h1><span id="time" role="timer" aria-label="Tiempo restante">20:00</span><button id="pista">Pista</button><button id="son" class="alt" aria-pressed="true">Sonido</button></header>
+<header><img src="img/sello.webp" alt="" width="36" height="36"><h1 id="tit">Tres historias</h1><span id="time" role="timer" aria-label="Tiempo restante">20:00</span><button id="pista">Pista</button><button id="son" class="alt" aria-pressed="true">Sonido</button></header>
 <div id="wrap"><div id="room"></div><button class="arrow" id="izq" aria-label="Mirar a la izquierda">‹</button><button class="arrow" id="der" aria-label="Mirar a la derecha">›</button>
 <div id="anf" role="status" hidden><p><b>Mensaje del anfitrión</b><br><span id="anft"></span></p><button id="anfx">Vale</button></div></div>
 <footer><p id="msg" aria-live="polite"></p><div id="inv" aria-label="Objetos"></div></footer>
 </div>
 <div id="cover"></div>
 <dialog id="dlg" aria-labelledby="dt"><button id="x" aria-label="Cerrar">×</button><div id="body"></div></dialog>
-<script src="config.js"></script><script src="motor.js?v=2"></script>
-<script src="salas/pasteleria.js?v=2"></script><script src="salas/tren.js?v=2"></script><script src="salas/faro.js?v=2"></script>
+<script src="config.js"></script><script src="motor.js?v=3"></script>
+<script src="salas/pasteleria.js?v=3"></script><script src="salas/tren.js?v=3"></script><script src="salas/faro.js?v=3"></script>
 <script src="libre.js?v=1"></script>
 </body></html>
