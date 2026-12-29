@@ -6,7 +6,7 @@ const NOM=['La receta robada','El último tren','El faro apagado'];
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const dura=s=>{const m=Math.floor(s/60),r=s%60,a=m===1?'1 minuto':m+' minutos',b=r===1?'1 segundo':r+' segundos';return !m?b:!r?a:`${a} y ${b}`};
 const lista=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a.at(-1);
-const VIDEO=new URL('./video/',location.href).href;
+const VIDEO=new URL('./video/?v=2',location.href).href;
 let firma='',url=null,blob=null,video=null,textos=[];
 
 /* ---------- textos ---------- */
