@@ -2,10 +2,11 @@
 <html lang="es"><head><meta charset="utf-8"><title>Panel del anfitrión</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;600;700&family=Stardos+Stencil:wght@700&display=swap">
-<link rel="stylesheet" href="estilo.css"></head><body class="panel"><main>
+<link rel="stylesheet" href="estilo.css"><style>#premios label{margin:0}#premios textarea{font:16px/1.45 Cabin,"Trebuchet MS",sans-serif;width:100%;padding:10px 12px;border:2px solid #12292b33;border-radius:6px;background:#fffaf0;color:#12292b;resize:vertical}</style></head><body class="panel"><main>
 <h1>Panel del anfitrión</h1><p id="estado" role="status">Cargando…</p>
 <section id="todo" hidden>
 <div id="ranking"></div>
+<h2>Imagen y mensajes del final</h2><div id="premios"></div>
 <h2>Jugadores</h2><div id="lista"></div>
 <form id="fa" class="env"><div><label for="quien">Añadir a alguien</label><input id="quien" maxlength="24" autocomplete="off" placeholder="Nombre"></div><div><button>Crear su enlace</button></div></form>
 <h2>Mandar un mensaje a la partida</h2><p>Aparece en la pantalla de quien elijas en unos segundos. Úsalo para dar ánimos o una pista sin penalización.</p>
@@ -14,7 +15,7 @@
 <h2>Competición</h2><p>Si alguien no va a terminar, ciérrala: la clasificación sale con lo que haya. Una competición nueva crea enlaces distintos para las mismas personas y deja de mostrar la actual.</p>
 <div style="display:flex;flex-wrap:wrap;gap:10px"><button id="cerrar"></button><button id="nueva" class="alt">Empezar una competición nueva</button></div>
 </section></main>
-<script src="config.js"></script>
+<script src="config.js"></script><script src="premios.js?v=1"></script>
 <script>
 {
 const $=i=>document.getElementById(i),org=new URLSearchParams(location.search).get('o')||'';
@@ -26,6 +27,7 @@ function pinta(){
  const J=D.jugadores,ac=J.filter(j=>j.acabado).length;$('todo').hidden=false;
  $('estado').textContent=D.cerrada?'La competición está cerrada.':D.ranking&&J.length?'Han acabado todos. Ya ven la clasificación en su enlace.':`${ac} de ${J.length} han acabado. La clasificación aparecerá cuando termine la última persona.`;
  $('ranking').innerHTML=D.ranking?.length?`<ol class="rank">${D.ranking.map(x=>`<li><strong>${+x.puesto}</strong><b>${esc(x.nombre)}<small>${+x.salas} de 3 historias, ${+x.pistas} ${x.pistas===1?'pista':'pistas'}</small></b><time>${mmss(x.tiempo)}</time></li>`).join('')}</ol>`:'';
+ Premios.pinta(D);
  const f=document.activeElement?.dataset?.k;
  $('lista').innerHTML=J.map(j=>{const u=enlace(j.token),viva=j.salas.find(s=>!s.fin),txt=`Hola, ${nom(j)}. Este es tu enlace personal para la competición de escape room: ${u}`;
   return `<div class="jug"><div><b>${esc(nom(j))}</b><span>${j.acabado?'Ha terminado':viva?'Jugando ahora':j.salas.length?'Descansando entre historias':j.nombre?'Dentro, sin empezar':'Aún no ha entrado'}</span></div>
